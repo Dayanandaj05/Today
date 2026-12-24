@@ -1,6 +1,6 @@
-import { CURRENCIES, TYPES } from '../data/taxonomy'
+import { CURRENCIES, STRUCTURES, TYPES } from '../data/taxonomy'
 import { colourName, distance, main, toLab } from './colour'
-import { armsOf, colourScore, countOutfits, fitsCode, legsOf, listCores, missingRequired, patternScore, typeOf, type TypeMap } from './outfit'
+import { armsOf, canPair, colourScore, countOutfits, fitsCode, legsOf, listCores, mainSlots, missingRequired, patternScore, typeOf, type TypeMap } from './outfit'
 import type { DressCode, GarmentType, Item, Msg, Preferences, Slot } from './types'
 
 const MAINS = new Set<Slot>(['top', 'bottom', 'onepiece', 'drape', 'blouse'])
@@ -27,9 +27,16 @@ export interface BuyResult {
 export function buyCheck(item: Item, all: Item[], codes: DressCode[], prefs: Preferences, types: TypeMap, wearsPerMonth: number, months = 24): BuyResult {
   const owned = all.filter((i) => i.status === 'owned' && i.id !== item.id), slot = typeOf(item, types).slot
   const candidate: Item = { ...item, status: 'owned' }
+  /** Could these two be worn at once? A top never goes with a dress, however well the colours match. */
+  const together = (o: Item) => {
+    const s = typeOf(o, types).slot
+    if (s === slot) return false
+    if (!MAINS.has(slot)) return true
+    return STRUCTURES.some((st) => st.main.length > 1 && ((mainSlots(candidate, types).includes(st.main[0]!) && mainSlots(o, types).includes(st.main[1]!)) || (mainSlots(o, types).includes(st.main[0]!) && mainSlots(candidate, types).includes(st.main[1]!)))) && canPair(candidate, o, types) || (slot === 'onepiece' && (s === 'layer' || s === 'footwear'))
+  }
   // Partners are pieces worn in other slots. Score by the best few, since nobody wears it with everything.
   const partners = owned
-    .filter((o) => typeOf(o, types).slot !== slot && (!MAINS.has(slot) || MAINS.has(typeOf(o, types).slot)))
+    .filter(together)
     .filter((o) => codes.some((c) => fitsCode(o, c, types) && fitsCode(candidate, c, types)))
     .map((o) => ({ o, s: 0.75 * colourScore([candidate, o], types).score + 0.25 * patternScore([candidate, o]) }))
     .sort((a, b) => b.s - a.s)
@@ -64,7 +71,7 @@ export function buyCheck(item: Item, all: Item[], codes: DressCode[], prefs: Pre
   if (uncovered) reasons.push({ text: 'It has less coverage than you prefer, so it would need layering.' })
   if (over) reasons.push({ text: 'It costs more than the budget you set.' })
   const wears = wearsPerMonth * months
-  const verdict = !owned.length ? 'maybe' : fabric || score < 45 ? 'skip' : score >= 68 && !hated && !over && (!MAINS.has(slot) || seen.size > 0) ? 'buy' : 'maybe'
+  const verdict = !owned.length ? 'maybe' : fabric || score < 45 ? 'skip' : score >= 68 && !hated && !over && !duplicates.length && (!MAINS.has(slot) || seen.size > 0) ? 'buy' : 'maybe'
   return { verdict, score, matches: good.slice(0, 6).map((p) => p.o), unlocked, totalUnlocked: seen.size, duplicates, reasons, costPerWear: item.price !== undefined && wears > 0 ? item.price / wears : undefined }
 }
 

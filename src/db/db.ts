@@ -72,16 +72,15 @@ export async function wearOutfit(profileId: string, itemIds: string[], dressCode
 }
 const TABLES = ['items', 'images', 'types', 'codes', 'wears', 'plans', 'feedback'] as const
 export async function removeProfile(id: string): Promise<Undo> {
-  const profile = await db.profiles.get(id), rows: Record<string, unknown[]> = {}
+  const profile = await db.profiles.get(id), active = await getKV<string>('activeProfile'), rows: Record<string, unknown[]> = {}
   await db.transaction('rw', [db.profiles, db.kv, ...TABLES.map((x) => db.table(x))], async () => {
     for (const x of TABLES) { rows[x] = await db.table(x).where('profileId').equals(id).toArray(); await db.table(x).where('profileId').equals(id).delete() }
     await db.profiles.delete(id)
-    const next = await db.profiles.toCollection().first()
-    await setKV('activeProfile', next?.id)
+    if (active === id) await setKV('activeProfile', (await db.profiles.toCollection().first())?.id)
   })
   return () => db.transaction('rw', [db.profiles, db.kv, ...TABLES.map((x) => db.table(x))], async () => {
     await db.profiles.put(profile!)
     for (const x of TABLES) await db.table(x).bulkPut(rows[x]!)
-    await setKV('activeProfile', id)
+    await setKV('activeProfile', active)
   })
 }

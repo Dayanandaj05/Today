@@ -1,8 +1,9 @@
 import { makeItem } from '../engine/make'
+import { CURRENCIES } from './taxonomy'
 import type { Item } from '../engine/types'
 
 /** A mixed wardrobe to explore. Everything is marked as a sample and can be removed in one tap. */
-export const sampleWardrobe = (): Item[] => [
+export const sampleWardrobe = (currency = 'USD'): Item[] => [
   makeItem('tshirt', '#fafafa', { price: 15 }),
   makeItem('shirt', '#a9c9e6', { price: 38 }),
   makeItem('shirt', '#f1ece0', { name: 'Off-white linen shirt', fabric: 'Linen', fit: 'relaxed', price: 45 }),
@@ -24,4 +25,4 @@ export const sampleWardrobe = (): Item[] => [
   makeItem('sandals', '#b98d5e', { price: 32 }),
   makeItem('bag', '#6d4529', { price: 60 }),
   makeItem('scarf', '#d9a441', { pattern: 'stripe', colours: [{ hex: '#d9a441', share: 0.7 }, { hex: '#7a1f3a', share: 0.3 }], price: 18 }),
-].map((i) => ({ ...i, sample: true }))
+].map((i) => ({ ...i, sample: true, price: i.price && Math.round(i.price * (CURRENCIES[currency] ?? 1)) }))

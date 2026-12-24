@@ -69,7 +69,7 @@ const itemWeatherOk = (item: Item, w: Weather, types: TypeMap) =>
 const allowed = (item: Item, prefs: Preferences) => !prefs.avoidFabrics.includes(item.fabric)
 
 /** Which main slots an item can fill. A fitted or cropped top also works as a saree blouse. */
-function mainSlots(item: Item, types: TypeMap): Slot[] {
+export function mainSlots(item: Item, types: TypeMap): Slot[] {
   const t = typeOf(item, types), tags = tagsOf(item, types)
   return t.slot === 'top' && !tags.includes('long-top') && (item.fit === 'fitted' || tags.includes('crop')) ? ['top', 'blouse'] : [t.slot]
 }
@@ -378,3 +378,14 @@ export const missingRequired = (items: Item[], code: DressCode, prefs: Preferenc
 /** Outfits that can be worn for a dress code: zero until every required slot can be filled. */
 export const countOutfits = (items: Item[], code: DressCode, prefs: Preferences, types: TypeMap) =>
   missingRequired(items, code, prefs, types).length ? 0 : listCores(items, code, prefs, types).length
+
+/** Rebuild an outfit from saved item ids, for plans and history. Deleted pieces are simply left out. */
+export function outfitFrom(ids: string[], all: Item[], ctx: Context): Outfit | null {
+  const found = ids.map((id) => all.find((i) => i.id === id)).filter((i): i is Item => !!i)
+  if (!found.length) return null
+  const items: Partial<Record<Slot, Item>> = {}, drape = found.some((i) => typeOf(i, ctx.types).slot === 'drape')
+  for (const i of found) { const s = typeOf(i, ctx.types).slot; items[drape && s === 'top' ? 'blouse' : s] = i }
+  const main = STRUCTURES.map((st) => st.main).find((m) => m.every((s) => items[s])) ?? (Object.keys(items) as Slot[]).slice(0, 1), mains = main.map((s) => items[s]!)
+  const s = scoreOutfit(Object.values(items), mains, ctx)
+  return { id: outfitKey(Object.values(items)), items, notes: [], relaxed: [], ...s, reason: explain(mains, items, s, ctx) }
+}

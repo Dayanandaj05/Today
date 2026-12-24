@@ -131,6 +131,14 @@ describe('buy check', () => {
     expect(r.duplicates[0]!.typeId).toBe('tshirt')
     expect(r.score).toBeLessThan(check(makeItem('polo', '#1c4a32', { price: 10 })).score)
   })
+  it('never says buy for something you already own', () => { for (const i of [...five, ...menswear]) expect(buyCheck({ ...i, id: 'new', price: 1 }, [...five, ...menswear], codes, defaultPrefs(), types, 20).verdict, i.name).not.toBe('buy') })
+  it('only lists partners that can be worn together', () => {
+    const r = buyCheck(makeItem('tshirt', '#1c4a32'), [...five, ...womenswear, ...sarees], codes, defaultPrefs(), types, 4)
+    expect(r.matches.length).toBeGreaterThan(0)
+    for (const m of r.matches) expect(typeOf(m, types).slot).toBe('bottom')
+    const dress = buyCheck(makeItem('dress', '#1c4a32'), [...five, ...womenswear], codes, defaultPrefs(), types, 4)
+    for (const m of dress.matches) expect(['layer', 'footwear']).toContain(typeOf(m, types).slot)
+  })
   it('counts new outfits, and works out cost per wear', () => {
     const r = check(makeItem('polo', '#1b2545', { price: 48 }))
     expect(r.totalUnlocked).toBe(2)

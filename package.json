@@ -15,7 +15,8 @@
     "lint": "oxlint --deny-warnings src tests scripts",
     "test": "vitest run",
     "e2e": "node scripts/e2e.mjs",
-    "models": "node scripts/fetch-models.mjs"
+    "models": "node scripts/fetch-models.mjs",
+    "i18n": "node scripts/i18n.mjs"
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "^5.3.1",

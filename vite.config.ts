@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vite'
+import { TOOLS_CACHE } from './src/vision/cache'
 
 const base = process.env.BASE_PATH ?? '/'
 // Everything comes from this origin. The dev server needs inline scripts, so CSP is applied to builds only.
@@ -31,12 +32,12 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg}'],
-        globIgnores: ['wasm/**', 'models/**', '**/*latin-ext*', '**/*vietnamese*'],
+        globIgnores: ['wasm/**', 'models/**', '**/*vietnamese*'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         runtimeCaching: [
-          { urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/(models|wasm)\//.test(url.pathname), handler: 'CacheFirst', options: { cacheName: 'photo-tools-0.10.35' } },
-          { urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.endsWith('.woff2'), handler: 'CacheFirst', options: { cacheName: 'fonts' } },
+          { urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/(models|wasm)\//.test(url.pathname), handler: 'CacheFirst', options: { cacheName: TOOLS_CACHE, matchOptions: { ignoreVary: true } } },
+          { urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.endsWith('.woff2'), handler: 'CacheFirst', options: { cacheName: 'fonts', matchOptions: { ignoreVary: true } } },
         ],
       },
     }),

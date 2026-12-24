@@ -1,5 +1,6 @@
 import { LABELS } from '../data/labels'
 import { applyMask, canvas, ctx2d } from '../lib/images'
+import { CUTOUT_FILES, TOOL_FILES, TOOLS_CACHE } from './cache'
 import type { Jobs } from './worker'
 
 let worker: Worker | undefined, next = 0
@@ -25,9 +26,12 @@ async function run<K extends keyof Jobs>(job: K, source: HTMLCanvasElement, args
   })
 }
 
+let kept = false
 export interface CutOut { mask: Uint8Array; confident: boolean }
 export async function segmentAt(photo: HTMLCanvasElement, x: number, y: number): Promise<CutOut> {
   const r = await run('segment', photo, { x, y })
+  // It worked once online, so make sure it works offline from now on.
+  if (!kept) { kept = true; void keepOffline(CUTOUT_FILES).catch(() => { kept = false }) }
   let mask = r.mask
   if (r.w !== photo.width || r.h !== photo.height) {
     const small = canvas(r.w, r.h), g = ctx2d(small), img = g.createImageData(r.w, r.h)
@@ -100,14 +104,22 @@ export async function readUndertone(photo: HTMLCanvasElement) {
   return { value: value as 'warm' | 'cool' | 'neutral', confidence: Math.round(Math.max(0.1, Math.min(0.6, 0.6 - spread / 40)) * 100) / 100 }
 }
 
-export const TOOL_FILES = ['wasm/vision_wasm_module_internal.js', 'wasm/vision_wasm_module_internal.wasm', 'models/magic_touch.tflite', 'models/efficientnet_lite0.tflite', 'models/pose_landmarker_lite.task', 'models/face_landmarker.task']
-/** Fetches through the service worker, which keeps a copy for offline use. */
+const urlOf = (f: string) => new URL(import.meta.env.BASE_URL + f, location.origin).href
+/** Saves files for offline use. The page writes the cache itself: on a first visit no service worker is in charge yet. */
 export async function keepOffline(files = TOOL_FILES, onStep?: (done: number, total: number) => void) {
+  const cache = await caches.open(TOOLS_CACHE)
   let done = 0
   for (const f of files) {
-    const r = await fetch(import.meta.env.BASE_URL + f)
-    if (!r.ok) throw new Error(f)
-    await r.arrayBuffer()
+    if (!(await cache.match(urlOf(f), { ignoreVary: true }))) {
+      const r = await fetch(urlOf(f))
+      if (!r.ok) throw new Error(f)
+      await cache.put(urlOf(f), r)
+    }
     onStep?.(++done, files.length)
   }
+}
+export async function toolsKept(files = TOOL_FILES) {
+  if (!('caches' in window)) return false
+  const cache = await caches.open(TOOLS_CACHE)
+  return (await Promise.all(files.map((f) => cache.match(urlOf(f), { ignoreVary: true })))).every(Boolean)
 }
