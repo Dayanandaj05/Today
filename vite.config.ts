@@ -1,0 +1,44 @@
+import react from '@vitejs/plugin-react'
+import tailwind from '@tailwindcss/vite'
+import { VitePWA } from 'vite-plugin-pwa'
+import { defineConfig } from 'vite'
+
+const base = process.env.BASE_PATH ?? '/'
+// Everything comes from this origin. The dev server needs inline scripts, so CSP is applied to builds only.
+const csp = [
+  "default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "worker-src 'self' blob:",
+  "style-src 'self' 'unsafe-inline'", "img-src 'self' blob: data:", "media-src 'self' blob:",
+  "font-src 'self'", "connect-src 'self' blob: data:", "object-src 'none'", "base-uri 'none'", "form-action 'none'",
+].join('; ')
+
+export default defineConfig({
+  base,
+  worker: { format: 'es' },
+  build: { target: 'es2022' },
+  plugins: [
+    react(), tailwind(),
+    { name: 'csp', apply: 'build', transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: csp }, injectTo: 'head-prepend' }] },
+    VitePWA({
+      registerType: 'prompt',
+      manifest: {
+        id: base, name: 'Almi', short_name: 'Almi', description: 'Your wardrobe, sorted, offline.',
+        start_url: base, scope: base, display: 'standalone', background_color: '#E6E9EB', theme_color: '#E6E9EB',
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icon-mask-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,woff2,png,svg}'],
+        globIgnores: ['wasm/**', 'models/**', '**/*latin-ext*', '**/*vietnamese*'],
+        navigateFallback: 'index.html',
+        cleanupOutdatedCaches: true,
+        runtimeCaching: [
+          { urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/(models|wasm)\//.test(url.pathname), handler: 'CacheFirst', options: { cacheName: 'photo-tools-0.10.35' } },
+          { urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.endsWith('.woff2'), handler: 'CacheFirst', options: { cacheName: 'fonts' } },
+        ],
+      },
+    }),
+  ],
+})
