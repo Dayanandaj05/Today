@@ -30,7 +30,7 @@ export function QuickAdd() {
       {mine.length > 0 && <ul aria-label={t('Added so far')} className="no-bar mt-4 flex gap-3 overflow-x-auto pb-1">{mine.map((i) => <li key={i.id} className="shrink-0"><Picture item={i} alt={i.name} className="h-20 w-16" /></li>)}</ul>}
       {groups.map((g) => (
         <section key={g.id} className="mt-6"><h2 className="title mb-2">{t(g.label)}</h2>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2 sm:grid-cols-4 lg:grid-cols-6">
             {TYPES.filter((x) => x.group === g.id).map((x) => <button key={x.id} type="button" onClick={() => setType(x)} className="flex flex-col items-center gap-2 rounded-control p-2 transition-transform duration-150 active:scale-95"><span className="h-24 w-full">{typeIcon(x)}</span><span className="small text-center">{t(x.label)}</span></button>)}
           </div>
         </section>

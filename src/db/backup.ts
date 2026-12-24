@@ -1,5 +1,6 @@
 import { strFromU8, strToU8, unzip, zip, type Zippable } from 'fflate'
 import { iso } from '../lib/dates'
+import { PATTERNS } from '../data/taxonomy'
 import type { Item, Profile } from '../engine/types'
 import { type AlmiDB, db as mainDb, type StoredImage } from './db'
 
@@ -35,6 +36,10 @@ function validate(raw: unknown): Meta {
   }
   const okProfile = (p: Partial<Profile>) => typeof p.name === 'string' && Array.isArray(p.groups) && isObj(p.prefs)
   const okItem = (i: Partial<Item>) => typeof i.name === 'string' && typeof i.typeId === 'string' && typeof i.formality === 'number' && Array.isArray(i.tags) && Array.isArray(i.colours) && i.colours.length > 0 && i.colours.every((c) => /^#[0-9a-f]{6}$/i.test(c?.hex))
+  const patterns = new Set<string>(PATTERNS.map((p) => p.id)), num = (n: unknown, lo: number, hi: number) => typeof n === 'number' && n >= lo && n <= hi
+  const okMore = (i: Partial<Item>) => patterns.has(i.pattern ?? '') && num(i.formality, 1, 5) && num(i.warmth, 0, 3) && typeof i.fabric === 'string' && typeof i.profileId === 'string'
+  const okDated = (rows: unknown[], dated: boolean) => (rows as { itemIds?: unknown; date?: unknown }[]).every((r) => Array.isArray(r.itemIds) && (!dated || /^\d{4}-\d\d-\d\d$/.test(String(r.date))))
+  if (!(tables.items as Partial<Item>[]).every(okMore) || !okDated(tables.wears as unknown[], true) || !okDated(tables.plans as unknown[], true) || !okDated(tables.feedback as unknown[], false)) throw new BackupError('This backup is damaged, so nothing was changed.')
   if (!(tables.profiles as Partial<Profile>[]).every(okProfile) || !(tables.items as Partial<Item>[]).every(okItem)) throw new BackupError('This backup is damaged, so nothing was changed.')
   return raw as unknown as Meta
 }

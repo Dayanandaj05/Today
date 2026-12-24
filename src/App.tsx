@@ -37,7 +37,7 @@ function Nav({ at }: { at: string }) {
     <nav aria-label={t('Main')} className="fixed inset-x-0 bottom-0 z-20 border-t border-fold bg-wall pb-[env(safe-area-inset-bottom)] md:inset-y-0 md:end-auto md:w-52 md:border-t-0 md:border-e md:px-3 md:pt-8">
       <p aria-hidden className="display mb-6 hidden px-3 md:block">Almi</p>
       <ul className="grid grid-cols-5 md:grid-cols-1 md:gap-1">{NAV.map(({ to, label, icon: Icon, on }) => { const cur = on.includes(at); return (
-        <li key={to}><a href={href(to)} aria-current={cur ? 'page' : undefined} className={cx('flex min-h-16 flex-col items-center justify-center gap-0.5 md:min-h-12 md:flex-row md:justify-start md:gap-3 md:rounded-control md:px-3', cur ? 'font-semibold text-indigo md:bg-cloth' : 'text-wash')}><Icon size={24} strokeWidth={cur ? 2.3 : 1.7} aria-hidden /><span className="text-[.8125rem] leading-4 md:text-base">{t(label)}</span></a></li>) })}</ul>
+        <li key={to}><a href={href(to)} aria-current={cur ? 'page' : undefined} className={cx('flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 md:min-h-12 md:flex-row md:justify-start md:gap-3 md:rounded-control md:px-3', cur ? 'font-semibold text-indigo md:bg-cloth' : 'text-wash')}><Icon size={24} strokeWidth={cur ? 2.3 : 1.7} aria-hidden /><span className="max-w-full text-[min(.8125rem,3.9vw)] leading-4 md:text-base">{t(label)}</span></a></li>) })}</ul>
     </nav>
   )
 }
@@ -67,12 +67,13 @@ function Pages({ onNewProfile }: { onNewProfile: () => void }) {
   }
 }
 
-class Guard extends Component<{ children: ReactNode; at: string }, { failed: string | null }> {
-  state = { failed: null as string | null }
-  static getDerivedStateFromError() { return { failed: 'x' } }
-  componentDidUpdate(p: { at: string }) { if (this.state.failed && p.at !== this.props.at) this.setState({ failed: null }) }
+class Guard extends Component<{ children: ReactNode; at: string; storage?: boolean }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  componentDidUpdate(p: { at: string }) { if (this.state.failed && p.at !== this.props.at) this.setState({ failed: false }) }
   render() {
     if (!this.state.failed) return this.props.children
+    if (this.props.storage) return <main><Screen title={t('Almi cannot open its storage')}><Note tone="error">{t('Your browser is blocking storage on this device. Leave private browsing, or allow site data for this page, then reload.')}</Note><Button kind="primary" className="mt-4" onClick={() => location.reload()}>{t('Reload')}</Button></Screen></main>
     return <Screen title={t('This screen stopped')}><Note tone="error">{t('Your wardrobe is safe. Reload to carry on. If it keeps happening, save a backup from More.')}</Note><Button kind="primary" className="mt-4" onClick={() => location.reload()}>{t('Reload')}</Button></Screen>
   }
 }
@@ -99,6 +100,9 @@ function Updates() {
 }
 
 export function App() {
+  return <Guard at="app" storage><Root /></Guard>
+}
+function Root() {
   const app = useLoad(), [adding, setAdding] = useState(false)
   return (
     <ToastHost>

@@ -29,10 +29,10 @@ Success: a new user gets a useful outfit within 3 minutes with as few as 5 items
 ## Outfits
 An outfit fills one *structure*: separates (top + bottom), one-piece, or draped (saree + blouse). Optional slots: layer, footwear, headwear, scarf, belt, neckwear, bag, jewellery.
 
-**Filter:** visible categories, hard dislikes (fabric, colour), coverage, dress code, weather, laundry, worn recently.
+**Filter:** fabrics to avoid, coverage, dress code, weather, laundry, worn recently.
 If nothing survives, the filters relax in a fixed order (recent wear, weather, formality, laundry) and the app says which one was relaxed. Coverage and fabrics to avoid are never relaxed.
 
-**Rank:** colour 34%, formality 22%, pattern 12%, fit 10%, preference 14%, weather 8%. A profile scan can move a score by at most 3%.
+**Rank:** colour 34%, formality 22%, pattern 12%, fit 10%, preference 14%, weather 8%. Disliked colours are marked down heavily rather than banned, so a small wardrobe still gets an outfit. Likes and rejects shift the final score. A profile scan can move a score by at most 3%.
 
 **Colour:** garments are compared with the 348 combinations from Sanzo Wada's book in OKLab with a tolerance. Neutrals and denim are handled separately. A combination is only shown when every chromatic garment matches a different colour in it and at least two garments match overall.
 

@@ -57,14 +57,14 @@ function Week() {
     <p className="small mt-3 text-wash">{t('Tops, one-pieces and sarees do not repeat, and neither do bottoms unless you run out.')}</p>
     <ul className="mt-6 grid gap-x-6 gap-y-6 md:grid-cols-2 lg:grid-cols-4">
       {days.map((d) => { const p = planFor(d), code = codeFor(p), o = p && outfitFrom(p.itemIds, owned, context(code)), worn = p && wears.some((w) => w.date === d && w.itemIds.join() === p.itemIds.join()); return (
-        <li key={d} className="flex gap-4 md:flex-col md:gap-2">
-          <div className="w-32 shrink-0 md:w-full">{o ? <Plate outfit={o} still small /> : <div className="grid h-24 place-items-center rounded-plate border border-dashed border-edge p-3 text-center"><span className="small text-wash">{t('Nothing planned')}</span></div>}</div>
-          <div className="min-w-0 flex-1">
+        <li key={d} className="flex flex-wrap gap-4 md:flex-col md:flex-nowrap md:gap-2">
+          <div className="w-[min(8rem,38vw)] shrink-0 md:w-full">{o ? <Plate outfit={o} still small /> : <div className="grid h-24 place-items-center rounded-plate border border-dashed border-edge p-3 text-center"><span className="small text-wash">{t('Nothing planned')}</span></div>}</div>
+          <div className="min-w-[7.5rem] flex-1">
             <h2 className="font-semibold">{d === start ? t('Today') : dateText(d)}</h2>
             <button type="button" className="small min-h-12 text-start underline underline-offset-4 md:min-h-10" onClick={() => setEdit(d)}>{code.label}<span className="sr-only">, {t('change dress code')}</span></button>
             {o && <p className="small line-clamp-3 text-wash">{Object.values(o.items).map((i) => i.name).join(', ')}</p>}
             {warn.has(d) && <p className="small mt-1">{t('Repeats a piece, because there was no fresh option.')}</p>}
-            <div className="-ms-3 mt-1 flex"><IconButton label={o ? t('Change outfit') : t('Suggest an outfit')} onClick={() => void redo(d, code)}><RefreshCw size={20} /></IconButton>
+            <div className="-ms-3 mt-1 flex flex-wrap"><IconButton label={o ? t('Change outfit') : t('Suggest an outfit')} onClick={() => void redo(d, code)}><RefreshCw size={20} /></IconButton>
               {o && <IconButton label={t('Clear day')} onClick={async () => notify(t('Day cleared'), await write([], [d]))}><Trash2 size={20} /></IconButton>}
               {o && d === start && <Button kind="quiet" disabled={worn} onClick={async () => notify(t('Marked as worn today'), await wearOutfit(profile.id, p.itemIds, code.id))}>{worn ? t('Worn') : t('Wear this')}</Button>}</div>
           </div>
@@ -87,7 +87,7 @@ function History() {
         <div className="flex items-center justify-between"><IconButton label={t('Previous month')} onClick={() => shift(-1)}><ChevronLeft className="rtl:-scale-x-100" /></IconButton><h2 className="title" aria-live="polite">{dateText(`${month}-01`, { month: 'long', year: 'numeric' })}</h2><IconButton label={t('Next month')} onClick={() => shift(1)}><ChevronRight className="rtl:-scale-x-100" /></IconButton></div>
         <div aria-hidden className="small mt-2 grid grid-cols-7 text-center text-wash">{Array.from({ length: 7 }, (_, i) => <span key={i}>{new Intl.DateTimeFormat(locale, { weekday: 'narrow' }).format(new Date(2024, 0, 7 + weekStart + i))}</span>)}</div>
         <div className="grid grid-cols-7">{Array.from({ length: lead }, (_, i) => <span key={`x${i}`} />)}{Array.from({ length: count }, (_, i) => { const d = `${month}-${String(i + 1).padStart(2, '0')}`, w = at(d).length, p = d >= today && plans.some((x) => x.date === d); return (
-          <button key={d} type="button" aria-pressed={d === day} aria-current={d === today ? 'date' : undefined} aria-label={[dateText(d, { day: 'numeric', month: 'long' }), w ? t('outfit worn') : '', p ? t('outfit planned') : ''].filter(Boolean).join(', ')} onClick={() => setDay(d)} className={cx('relative grid min-h-12 place-items-center rounded-control', d === day && 'bg-indigo text-on-indigo', d === today && d !== day && 'font-bold underline underline-offset-4')}>{i + 1}{(w > 0 || p) && <span className={cx('absolute bottom-1.5 size-1.5 rounded-full border border-current', w > 0 && 'bg-current')} />}</button>) })}</div>
+          <button key={d} type="button" aria-pressed={d === day} aria-current={d === today ? 'date' : undefined} aria-label={[dateText(d, { day: 'numeric', month: 'long' }), w ? t('outfit worn') : '', p ? t('outfit planned') : ''].filter(Boolean).join(', ')} onClick={() => setDay(d)} className={cx('relative grid min-h-12 min-w-0 place-items-center rounded-control text-[min(1rem,5vw)]', d === day && 'bg-indigo text-on-indigo', d === today && d !== day && 'font-bold underline underline-offset-4')}>{i + 1}{(w > 0 || p) && <span className={cx('absolute bottom-1.5 size-1.5 rounded-full border border-current', w > 0 && 'bg-current')} />}</button>) })}</div>
         <p className="small mt-2 text-wash">{t('A filled dot means worn, an open dot means planned.')}</p>
       </div>
       <div className="mt-8 md:mt-0"><h2 className="title">{dateText(day, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>

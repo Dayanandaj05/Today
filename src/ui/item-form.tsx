@@ -132,4 +132,4 @@ export function ItemForm({ item, onChange, guesses, needsType }: { item: Item; o
     </div>
   )
 }
-export const FormBar = ({ children }: { children: React.ReactNode }) => <div data-formbar className={cx('sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 mt-8 flex gap-2 border-t border-fold bg-wall px-4 py-3 md:bottom-0')}>{children}</div>
+export const FormBar = ({ children }: { children: React.ReactNode }) => <div data-formbar className={cx('sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 mt-8 flex flex-wrap gap-2 border-t border-fold bg-wall px-4 py-3 md:bottom-0')}>{children}</div>

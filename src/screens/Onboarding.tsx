@@ -58,7 +58,7 @@ export function Onboarding({ onCancel }: { onCancel?: () => void }) {
       {step === 1 ? <>
         <h1 className="display mt-1" tabIndex={-1} ref={(e) => e?.focus({ preventScroll: true })}>{t('What do you wear?')}</h1>
         <p className="mt-2 text-wash">{t('Pick any that apply. You can change this later.')}</p>
-        <fieldset className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3"><legend className="sr-only">{t('Clothing categories')}</legend>
+        <fieldset className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,8.75rem),1fr))] gap-3 sm:grid-cols-3"><legend className="sr-only">{t('Clothing categories')}</legend>
           {GROUPS.map((g) => { const on = groups.includes(g.id); return (
             <label key={g.id} className={cx('relative flex flex-col gap-2 rounded-control border-2 p-3 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-indigo', on ? 'border-indigo bg-cloth' : 'border-fold')}>
               <input type="checkbox" className="absolute inset-0 opacity-0" checked={on} onChange={() => setGroups(on ? groups.filter((x) => x !== g.id) : [...groups, g.id])} />
@@ -78,7 +78,7 @@ export function Onboarding({ onCancel }: { onCancel?: () => void }) {
         </div>
       </>}
       <div className="fixed inset-x-0 bottom-0 border-t border-fold bg-wall pb-[env(safe-area-inset-bottom)]">
-        <div className="mx-auto flex max-w-2xl gap-2 p-4">
+        <div className="mx-auto flex max-w-2xl flex-wrap gap-2 p-4">
           <Button onClick={() => (step === 1 ? (onCancel ? onCancel() : setStep(0)) : setStep(1))}>{step === 1 && onCancel ? t('Cancel') : t('Back')}</Button>
           <Button kind="primary" className="flex-1" disabled={busy} onClick={() => (step === 1 ? setStep(2) : void finish('quick'))}>{step === 1 ? (groups.length ? t('Continue') : t('Show everything')) : t('Add my first pieces')}</Button>
         </div>

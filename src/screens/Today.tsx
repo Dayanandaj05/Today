@@ -70,7 +70,7 @@ export function Today({ withItem }: { withItem?: string }) {
   )
   return (
     <Screen title={t('Today')} wide>
-      <div className="md:grid md:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:items-start md:gap-x-12">
+      <div className="md:grid md:grid-cols-[minmax(0,min(26rem,38vw))_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:items-start md:gap-x-12">
         <div className="md:col-start-2 md:row-start-1">{chips}</div>
         <div className="md:col-start-1 md:row-span-2 md:row-start-1">
           <section aria-roledescription={t('carousel')} aria-label={t('Outfit suggestions')} className="relative">
@@ -90,7 +90,7 @@ export function Today({ withItem }: { withItem?: string }) {
         <div className="md:col-start-2 md:row-start-2">
           <p className="text-lg leading-snug font-medium">{tm(outfit.reason)}</p>
           {(outfit.notes.length > 0 || outfit.relaxed.length > 0) && <div className="mt-2"><Note>{[...outfit.relaxed.map((r) => t(RELAXED[r])), ...outfit.notes.map(tm)].map((x) => <p key={x}>{x}</p>)}</Note></div>}
-          <div className="mt-3 flex items-center gap-1">
+          <div className="mt-3 flex flex-wrap items-center gap-1">
             <Button kind="primary" className="flex-1 md:flex-none md:px-8" aria-pressed={!!worn} onClick={async () => { if (worn) { await db.wears.delete(worn.id); notify(t('No longer marked as worn')) } else notify(t('Marked as worn today'), await wearOutfit(profile.id, ids, code.id)) }}>{worn ? <><Check size={20} />{t('Wearing this')}</> : t('Wear this')}</Button>
             <IconButton label={t('Shuffle')} onClick={shuffle}><Shuffle /></IconButton>
             <IconButton label={t('Like this outfit')} aria-pressed={!!liked} onClick={async () => { if (liked) await db.feedback.delete(liked.id); else { await rate(1); notify(t('Liked. You will see more like this.')) } }}><Heart className={cx('transition-transform duration-150', liked && 'scale-110 fill-current')} /></IconButton>

@@ -29,16 +29,18 @@
   :focus-visible { outline: 3px solid var(--indigo); outline-offset: 2px; }
   h1, h2, h3 { text-wrap: balance; }
   p { text-wrap: pretty; }
+  h1, h2, h3, p, li, button, a { overflow-wrap: break-word; }
   summary { list-style: none; }
   summary::-webkit-details-marker { display: none; }
   h1:focus { outline: none; }
 }
-@utility display { font-size: 2rem; line-height: 2.125rem; font-weight: 600; font-stretch: 112%; letter-spacing: -.01em; }
-@utility title { font-size: 1.375rem; line-height: 1.625rem; font-weight: 600; font-stretch: 106%; }
+@utility display { font-size: min(2rem, 11.5vw); line-height: 1.08; font-weight: 600; font-stretch: 112%; letter-spacing: -.01em; }
+@utility title { font-size: min(1.375rem, 9vw); line-height: 1.2; font-weight: 600; font-stretch: 106%; }
 @utility small { font-size: .875rem; line-height: 1.25rem; font-weight: 450; }
 @utility no-bar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
 
-.chip { display: inline-flex; align-items: center; gap: .5rem; min-height: 48px; padding: 0 .875rem; border: 1px solid var(--edge); border-radius: 10px; background: transparent; white-space: nowrap; font-weight: 500; font-size: .9375rem; }
+.chip { display: inline-flex; align-items: center; gap: .5rem; min-height: 48px; padding: 0 .875rem; border: 1px solid var(--edge); border-radius: 10px; background: transparent; max-width: 100%; font-weight: 500; font-size: .9375rem; line-height: 1.2; text-align: start; }
+.no-bar > .chip { flex-shrink: 0; white-space: nowrap; }
 .chip:has(:checked), .chip[aria-pressed=true] { background: var(--indigo); color: var(--on-indigo); border-color: var(--indigo); }
 .chip:has(:focus-visible) { outline: 3px solid var(--indigo); outline-offset: 2px; }
 .field { width: 100%; min-height: 48px; padding: 0 .875rem; border: 1px solid var(--edge); border-radius: 10px; background: var(--cloth); color: var(--ink); font-size: 1rem; }

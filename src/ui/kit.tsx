@@ -13,21 +13,22 @@ const KIND: Record<Kind, string> = {
   primary: 'bg-indigo text-on-indigo px-5', plain: 'border border-edge px-4', quiet: 'px-3 text-indigo', danger: 'border border-madder text-madder px-4',
 }
 export function Button({ kind = 'plain', className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: Kind }) {
-  return <button type="button" {...p} className={cx('inline-flex min-h-12 items-center justify-center gap-2 rounded-control font-medium transition-transform duration-150 active:scale-[.97] disabled:opacity-50', KIND[kind], className)} />
+  return <button type="button" {...p} className={cx('inline-flex min-h-12 min-w-min max-w-full items-center justify-center gap-2 rounded-control font-medium transition-transform duration-150 active:scale-[.97] disabled:opacity-50', KIND[kind], className)} />
 }
 export function IconButton({ label, children, className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
-  return <button type="button" title={label} aria-label={label} {...p} className={cx('grid size-12 shrink-0 place-items-center rounded-control transition-transform duration-150 active:scale-[.94] disabled:opacity-40', className)}>{children}</button>
+  return <button type="button" title={label} aria-label={label} {...p} className={cx('grid size-[48px] shrink-0 place-items-center rounded-control transition-transform duration-150 active:scale-[.94] disabled:opacity-40', className)}>{children}</button>
 }
 
 export function Screen({ title, back: hasBack, action, children, wide }: { title: string; back?: boolean; action?: ReactNode; children: ReactNode; wide?: boolean }) {
   const h = useRef<HTMLHeadingElement>(null)
-  // Move focus to the new page's heading so screen readers announce it.
-  useEffect(() => { document.title = `${title} - Almi`; h.current?.focus({ preventScroll: true }) }, [title])
+  useEffect(() => { document.title = `${title} - Almi` }, [title])
+  // Move focus to the new page's heading once, so screen readers announce it. Not when the title changes while typing.
+  useEffect(() => { h.current?.focus({ preventScroll: true }) }, [])
   return (
     <div className={cx('mx-auto w-full px-4 pb-28 pt-3 md:px-8 md:pb-12 md:pt-8', wide ? 'max-w-6xl' : 'max-w-2xl')}>
-      <header className="mb-4 flex min-h-12 items-center gap-1">
+      <header className="mb-4 flex min-h-12 flex-wrap items-center gap-1">
         {hasBack && <IconButton label={t('Back')} onClick={back} className="-ms-3"><ChevronLeft className="rtl:-scale-x-100" /></IconButton>}
-        <h1 ref={h} tabIndex={-1} className="display min-w-0 flex-1 break-words">{title}</h1>
+        <h1 ref={h} tabIndex={-1} className="display min-w-[min(70%,5em)] flex-1">{title}</h1>
         {action}
       </header>
       {children}
@@ -38,7 +39,7 @@ export function Section({ title, hint, children, action }: { title: string; hint
   const id = useId()
   return (
     <section aria-labelledby={id} className="mt-8">
-      <div className="mb-3 flex items-center justify-between gap-3"><h2 id={id} className="title">{title}</h2>{action}</div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3"><h2 id={id} className="title">{title}</h2>{action}</div>
       {hint && <p className="small -mt-2 mb-3 text-wash">{hint}</p>}
       {children}
     </section>
@@ -109,7 +110,7 @@ export function Toggle({ label, hint, checked, onChange }: { label: string; hint
 export function Slider({ label, value, min, max, step = 1, onChange, text }: { label: string; value: number; min: number; max: number; step?: number; onChange: (n: number) => void; text: string }) {
   return (
     <div>
-      <div className="flex justify-between gap-4"><span className="font-medium">{label}</span><span className="text-wash">{text}</span></div>
+      <div className="flex flex-wrap justify-between gap-x-4"><span className="font-medium">{label}</span><span className="text-wash">{text}</span></div>
       <RSlider.Root className="relative flex h-12 touch-none select-none items-center" value={[value]} min={min} max={max} step={step} onValueChange={([v]) => onChange(v!)}>
         <RSlider.Track className="relative h-1.5 grow rounded-full bg-fold"><RSlider.Range className="absolute h-full rounded-full bg-indigo" /></RSlider.Track>
         <RSlider.Thumb aria-label={label} aria-valuetext={text} className="block size-7 rounded-full border-4 border-indigo bg-cloth" />
@@ -138,6 +139,12 @@ export function ToastHost({ children }: { children: ReactNode }) {
   const [msg, setMsg] = useState<ToastMsg | null>(null), n = useRef(0)
   const notify = useCallback<Notify>((text, undo, action) => setMsg({ id: ++n.current, text, undo, action }), [])
   const [held, setHeld] = useState(false)
+  // Last line of defence: a save that failed must never look like it worked.
+  useEffect(() => {
+    const f = (e: PromiseRejectionEvent) => { if (/Quota|Abort|Database|Transaction|DataError|UnknownError/i.test(String((e.reason as Error)?.name))) { e.preventDefault(); notify(t('Could not save. This device may be out of storage.')) } }
+    addEventListener('unhandledrejection', f)
+    return () => removeEventListener('unhandledrejection', f)
+  }, [notify])
   useEffect(() => {
     if (!msg || held) return
     const id = setTimeout(() => setMsg(null), msg.undo ? 9000 : 4000)

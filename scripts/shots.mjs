@@ -3,7 +3,7 @@
 import { mkdirSync, readFileSync } from 'node:fs'
 import { preview } from 'vite'
 import { launch } from './browser.mjs'
-const args = process.argv.slice(2), dark = args.includes('--dark'), full = args.includes('--full'), only = args.filter((a) => !a.startsWith('--'))
+const args = process.argv.slice(2), dark = args.includes('--dark'), full = args.includes('--full'), big = args.includes('--big'), only = args.filter((a) => !a.startsWith('--'))
 const routes = only.length ? only : ['today', 'wardrobe', 'quick', 'add', 'item', 'shop', 'buy', 'gaps', 'plan', 'plan/history', 'plan/trip', 'colours', 'codes', 'codes/casual', 'scan', 'more', 'stats', 'laundry', 'preferences', 'profiles', 'settings']
 const server = await preview({ preview: { port: 0 }, logLevel: 'error' }), url = server.resolvedUrls.local[0]
 const axe = readFileSync('node_modules/axe-core/axe.min.js', 'utf8'), b = await launch()
@@ -17,7 +17,8 @@ const check = async (p, name) => {
 await Promise.all([['phone', 360, 800], ['desk', 1440, 900]].map(async ([size, width, height]) => {
   const c = await b.newContext({ viewport: { width, height }, deviceScaleFactor: size === 'phone' ? 2 : 1, hasTouch: size === 'phone', bypassCSP: true, colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce', serviceWorkers: 'block', locale: 'en-IN' })
   await c.addInitScript(axe)
-  const p = await c.newPage(), tag = `${size}${dark ? '-dark' : ''}`
+  if (big) await c.addInitScript(() => addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '200%' }))
+  const p = await c.newPage(), tag = `${size}${dark ? '-dark' : ''}${big ? '-big' : ''}`
   p.on('pageerror', (e) => { bad++; console.log('ERROR', size, e.message.slice(0, 300)) })
   p.on('console', (m) => { if (m.type() === 'error') { bad++; console.log('CONSOLE', size, m.text().slice(0, 300)) } })
   await p.goto(url)

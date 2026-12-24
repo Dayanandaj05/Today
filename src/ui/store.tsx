@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { createContext, type ReactNode, useContext, useMemo } from 'react'
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
 import { DRESS_CODES } from '../data/dresscodes'
 import { db } from '../db/db'
 import type { DressCode, Feedback, GarmentType, Item, Plan, Profile, Wear, Weather } from '../engine/types'
@@ -38,10 +38,17 @@ export function useLoad(): App | 'loading' | 'new' {
     const [items, custom, codes, wears, plans, feedback] = await Promise.all([mine<Item>('items'), mine<GarmentType>('types'), mine<{ code: DressCode; deleted?: boolean }>('codes'), mine<Wear>('wears'), mine<Plan>('plans'), mine<Feedback>('feedback')])
     return { kv, profiles, profile, items, custom, codes, wears, plans, feedback }
   }, [])
+  // A live query waits forever if the database cannot open, so ask directly and let the error screen explain.
+  const [blocked, setBlocked] = useState<unknown>(null)
+  useEffect(() => { db.open().catch(setBlocked) }, [])
+  if (blocked) throw blocked
+  // The app can stay open overnight on a phone, so check the date whenever it comes back into view.
+  const [today, setToday] = useState(iso)
+  useEffect(() => { const f = () => setToday(iso()); document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f) }, [])
   return useMemo(() => {
     if (!data) return 'loading'
     if (data === 'new') return 'new'
-    const { kv, profile } = data, today = iso()
+    const { kv, profile } = data
     const saved = new Map(data.codes.map((c) => [c.code.id, c]))
     const codes = [...DRESS_CODES, ...data.codes.filter((c) => c.code.custom).map((c) => c.code)]
       .map((c) => saved.get(c.id)?.code ?? c).filter((c) => !saved.get(c.id)?.deleted)
@@ -55,6 +62,6 @@ export function useLoad(): App | 'loading' | 'new' {
       wears: data.wears, plans: data.plans, feedback: data.feedback, weather, codeId, recent, lastBackup: kv.get('lastBackup') as number | undefined,
       context: (code, extra) => ({ types, code, weather, prefs: profile.prefs, scan: profile.scan, recent, feedback: data.feedback, ...extra }),
     } satisfies App
-  }, [data])
+  }, [data, today])
 }
 export const AppProvider = ({ value, children }: { value: App; children: ReactNode }) => <Ctx.Provider value={value}>{children}</Ctx.Provider>

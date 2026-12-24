@@ -46,7 +46,7 @@ export function Add() {
   if (row?.draft) {
     const d = row.draft, change = (draft: Draft) => patch(row.key, { draft })
     return (
-      <Screen title={d.needsType ? t('Check this piece') : d.item.name}>
+      <Screen key={row.key} title={d.needsType ? t('Check this piece') : d.item.name}>
         <DraftPicture draft={d} onChange={change} />
         <div className="mt-6"><ItemForm item={d.item} guesses={d.guesses} needsType={d.needsType} onChange={(item) => change({ ...d, item, needsType: d.needsType && item.typeId === d.item.typeId && item.name === d.item.name })} /></div>
         <FormBar>
@@ -57,7 +57,7 @@ export function Add() {
     )
   }
   return (
-    <Screen title={t('Add clothes')} back>
+    <Screen key="list" title={t('Add clothes')} back>
       {!rows.length && <>
         <p className="mb-5 text-wash">{t('Lay the piece flat or hang it, with a plain background if you can. Several photos at once is fine.')}</p>
         <PhotoButtons multiple onFiles={addFiles} />

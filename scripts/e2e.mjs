@@ -91,6 +91,16 @@ const flows = {
     await btn('Save for later').click(); await p.getByText('Thinking about').waitFor()
     await p.reload(); await p.getByText('Thinking about').waitFor()
   },
+  async 'details: typing keeps focus, back returns to the same place, blocked storage'() {
+    const { c, p, btn, go } = await open({ sample: true })
+    await go('add'); await btn('Describe a piece').click(); await p.getByRole('dialog').getByRole('button', { name: 'Saree', exact: true }).click()
+    const name = p.getByLabel('Name', { exact: true }); await name.click(); await name.press('End'); await p.keyboard.type(' from Amma'); assert.match(await name.inputValue(), /from Amma$/)
+    await btn('Add to wardrobe').click(); await p.getByRole('link', { name: /from Amma/ }).waitFor()
+    await p.evaluate(() => scrollTo(0, 500)); await p.waitForTimeout(150); const y = await p.evaluate(() => scrollY)
+    await p.locator('main li a').nth(9).click(); await btn('Save changes').waitFor(); await btn('Back').click(); await p.getByRole('heading', { name: 'Wardrobe', exact: true }).waitFor(); await p.waitForTimeout(250)
+    assert.ok(Math.abs((await p.evaluate(() => scrollY)) - y) < 5, 'scroll position is restored')
+    const q = await c.newPage(); await q.addInitScript(() => { Object.defineProperty(IDBFactory.prototype, 'open', { value: () => { throw new DOMException('blocked', 'SecurityError') } }) }); q.setDefaultTimeout(8000); await q.goto(url); await q.getByText('Almi cannot open its storage').waitFor()
+  },
   async 'plan: week, wear history, trip'() {
     const { p, btn, go, toast } = await open({ sample: true })
     await go('plan'); await btn('Plan my week').click(); await toast('7 days planned'); await p.waitForTimeout(300); await p.screenshot({ path: '.shots/phone-week.png' })

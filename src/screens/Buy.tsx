@@ -47,7 +47,7 @@ export function Buy({ id }: { id?: string }) {
     go(status === 'owned' ? 'wardrobe' : 'shop', true)
   }
   if (editing) return (
-    <Screen title={t('Describe the piece')} back>
+    <Screen key="form" title={t('Describe the piece')} back>
       <DraftPicture draft={draft} onChange={setDraft} />
       <div className="mt-6 space-y-6">
         <Field label={t('Price in {currency}', { currency: profile.prefs.currency })}><input className="field" type="number" inputMode="decimal" min={0} value={draft.item.price ?? ''} onChange={(e) => setDraft({ ...draft, item: { ...draft.item, price: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)) } })} /></Field>
