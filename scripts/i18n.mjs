@@ -9,9 +9,9 @@ for (const f of globSync('src/**/*.{ts,tsx}')) {
   for (const m of s.matchAll(new RegExp(`(?:text|label|BackupError\\(|recent|weather|formality|laundry|buy|maybe|skip):? ?${str}`, 'g'))) if (/[A-Z]/.test(m[1][0] ?? '')) add(m[1])
   for (const m of s.matchAll(new RegExp(`text: ${str}, one: ${str}`, 'g'))) add(m[1], { one: '', other: '' })
 }
-const { TYPES, FABRICS, SLOT_LABELS, ARM_LABELS, LEG_LABELS, FORMALITY_LABELS, WARMTH_LABELS } = await import('../src/data/taxonomy.ts')
+const { TYPES, FABRICS, SLOT_LABELS, TAB_LABELS, shortLabel, ARM_LABELS, LEG_LABELS, FORMALITY_LABELS, WARMTH_LABELS } = await import('../src/data/taxonomy.ts')
 const tax = readFileSync('src/engine/colour.ts', 'utf8')
-for (const x of [...TYPES.map((t) => t.label), ...FABRICS, ...Object.values(SLOT_LABELS), ...ARM_LABELS, ...LEG_LABELS, ...FORMALITY_LABELS, ...WARMTH_LABELS]) add(x)
+for (const x of [...TYPES.map((t) => t.label), ...TYPES.map(shortLabel), ...FABRICS, ...Object.values(SLOT_LABELS), ...Object.values(TAB_LABELS), ...ARM_LABELS, ...LEG_LABELS, ...FORMALITY_LABELS, ...WARMTH_LABELS]) add(x)
 for (const m of tax.matchAll(/\['([A-Z][a-z -]+)', '#/g)) add(m[1])
 mkdirSync('locales', { recursive: true })
 writeFileSync('locales/template.json', JSON.stringify(Object.fromEntries([...keys].sort(([a], [b]) => a.localeCompare(b))), null, 2) + '\n')

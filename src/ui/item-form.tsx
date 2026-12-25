@@ -8,11 +8,8 @@ import { typeOf } from '../engine/outfit'
 import type { GarmentType, Item, Level, Slot } from '../engine/types'
 import { t } from '../lib/i18n'
 import type { Guess } from '../vision/client'
-import { garmentUrl, SHAPES } from './garments'
 import { Button, Choice, cx, Field, IconButton, Sheet, Slider, Swatch, Toggle } from './kit'
 import { useApp } from './store'
-
-export const typeIcon = (g: Pick<GarmentType, 'shape'>, hex = '#85888b') => <img src={garmentUrl(g.shape, { colours: [{ hex, share: 1 }], pattern: 'plain' })} alt="" loading="lazy" className="garment size-full object-contain" />
 
 /** Changing type also moves the defaults that come with it, unless the item was already saved with its own. */
 export function withType(item: Item, type: GarmentType): Item {
@@ -24,18 +21,14 @@ export function TypePicker({ open, onClose, onPick }: { open: boolean; onClose: 
   const { profile, custom } = useApp(), [q, setQ] = useState(''), [all, setAll] = useState(false), [making, setMaking] = useState(false)
   const groups = GROUPS.filter((g) => all || q || profile.groups.includes(g.id))
   const hits = (g: string) => TYPES.filter((x) => x.group === g && t(x.label).toLowerCase().includes(q.toLowerCase()))
-  const cell = (g: GarmentType) => (
-    <button key={g.id} type="button" onClick={() => onPick(g)} className="flex flex-col items-center gap-2 rounded-control p-2 text-center active:bg-fold">
-      <span className="h-20 w-full">{typeIcon(g)}</span><span className="small">{g.custom ? g.label : t(g.label)}</span>
-    </button>
-  )
+  const cell = (g: GarmentType) => <button key={g.id} type="button" onClick={() => onPick(g)} className="chip">{g.custom ? g.label : t(g.label)}</button>
   return (
     <Sheet open={open} onClose={onClose} title={t('What kind of piece is it?')}>
       {making ? <CustomType onDone={(g) => { setMaking(false); if (g) onPick(g) }} /> : <>
         <input className="field mb-4" type="search" placeholder={t('Search, for example kurta')} aria-label={t('Search garment types')} value={q} onChange={(e) => setQ(e.target.value)} />
-        {custom.length > 0 && !q && <div className="mb-5"><h3 className="mb-1 font-medium">{t('Your own types')}</h3><div className="grid grid-cols-3 gap-1 sm:grid-cols-4">{custom.map(cell)}</div></div>}
-        {groups.map((g) => { const h = hits(g.id); return h.length > 0 && <div key={g.id} className="mb-5"><h3 className="mb-1 font-medium">{t(g.label)}</h3><div className="grid grid-cols-3 gap-1 sm:grid-cols-4">{h.map(cell)}</div></div> })}
-        {q && !groups.some((g) => hits(g.id).length) && <p className="py-4 text-wash">{t('Nothing matches. Add your own type below.')}</p>}
+        {custom.length > 0 && !q && <div className="mb-5"><h3 className="mb-2 font-medium">{t('Your own types')}</h3><div className="flex flex-wrap gap-2">{custom.map(cell)}</div></div>}
+        {groups.map((g) => { const h = hits(g.id); return h.length > 0 && <div key={g.id} className="mb-5"><h3 className="mb-2 font-medium">{t(g.label)}</h3><div className="flex flex-wrap gap-2">{h.map(cell)}</div></div> })}
+        {q && !groups.some((g) => hits(g.id).length) && <p className="py-4 text-muted">{t('Nothing matches. Add your own type below.')}</p>}
         <div className="flex flex-wrap gap-2">
           {!all && !q && profile.groups.length < GROUPS.length && <Button onClick={() => setAll(true)}>{t('Show every category')}</Button>}
           <Button onClick={() => setMaking(true)}><Plus size={18} />{t('Add your own type')}</Button>
@@ -46,7 +39,7 @@ export function TypePicker({ open, onClose, onPick }: { open: boolean; onClose: 
 }
 function CustomType({ onDone }: { onDone: (g?: GarmentType) => void }) {
   const { profile } = useApp(), [label, setLabel] = useState(''), [slot, setSlot] = useState<Slot>('top'), [shape, setShape] = useState('tee')
-  const shapes = useMemo(() => [...new Set(TYPES.filter((x) => x.slot === slot).map((x) => x.shape))].filter((s) => SHAPES[s]), [slot])
+  const shapes = useMemo(() => [...new Set(TYPES.filter((x) => x.slot === slot).map((x) => x.shape))], [slot])
   const save = async () => {
     const like = TYPES.find((x) => x.slot === slot && x.shape === shape)!
     const g: GarmentType = { ...like, id: `custom-${uid()}`, label: label.trim(), slot, shape, custom: true }
@@ -57,8 +50,7 @@ function CustomType({ onDone }: { onDone: (g?: GarmentType) => void }) {
     <div className="space-y-5">
       <Field label={t('Name')}><input className="field" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={40} /></Field>
       <Choice label={t('Where is it worn?')} options={SLOTS.map((s) => ({ id: s, label: t(SLOT_LABELS[s]) }))} value={slot} onChange={(s) => { setSlot(s); setShape(TYPES.find((x) => x.slot === s)!.shape) }} />
-      <fieldset><legend className="mb-2 font-medium">{t('Closest shape')}</legend><div className="grid grid-cols-4 gap-2">{shapes.map((s) => (
-        <label key={s} className="chip relative !h-24 justify-center !p-2"><input type="radio" name="shape" aria-label={t(TYPES.find((x) => x.shape === s)!.label)} className="absolute inset-0 opacity-0" checked={shape === s} onChange={() => setShape(s)} />{typeIcon({ shape: s })}</label>))}</div></fieldset>
+      <Choice label={t('What is it most like?')} options={shapes.map((x) => ({ id: x, label: t(TYPES.find((y) => y.shape === x && y.slot === slot)!.label) }))} value={shape} onChange={setShape} />
       <div className="flex gap-2"><Button onClick={() => onDone()}>{t('Cancel')}</Button><Button kind="primary" disabled={!label.trim()} onClick={() => void save()}>{t('Save type')}</Button></div>
     </div>
   )
@@ -68,9 +60,9 @@ export function ColourSheet({ open, onClose, hex, onPick, title }: { open: boole
   return (
     <Sheet open={open} onClose={onClose} title={title ?? t('Choose a colour')}>
       <div className="grid grid-cols-3 gap-1 sm:grid-cols-4">
-        {NAMES.map(([name, h]) => <button key={h} type="button" onClick={() => onPick(h)} className="small flex min-h-12 items-center gap-2 rounded-control px-2 text-start active:bg-fold"><Swatch hex={h} className="!size-7" />{t(name)}</button>)}
+        {NAMES.map(([name, h]) => <button key={h} type="button" onClick={() => onPick(h)} className="small flex min-h-12 items-center gap-2 px-2 text-start active:bg-tile"><Swatch hex={h} className="!size-7" />{t(name)}</button>)}
       </div>
-      <div className="mt-4"><Field label={t('Or pick an exact colour')}><input type="color" className="h-12 w-full rounded-control border border-edge bg-cloth p-1" value={hex ?? '#85888b'} onChange={(e) => onPick(e.target.value)} /></Field></div>
+      <div className="mt-4"><Field label={t('Or pick an exact colour')}><input type="color" className="h-12 w-full border border-muted bg-bg p-1" value={hex ?? '#85888b'} onChange={(e) => onPick(e.target.value)} /></Field></div>
     </Sheet>
   )
 }
@@ -94,10 +86,10 @@ export function ItemForm({ item, onChange, guesses, needsType }: { item: Item; o
         <h2 className="mb-2 font-medium">{needsType ? t('What is it?') : t('Type')}</h2>
         {needsType ? (
           <div className="flex flex-wrap gap-2">
-            {guesses?.map((g) => { const x = types.get(g.typeId); return x && <button key={g.typeId} type="button" className="chip" onClick={() => pick(x)}><span className="size-7">{typeIcon(x)}</span>{t(x.label)}</button> })}
+            {guesses?.map((g) => { const x = types.get(g.typeId); return x && <button key={g.typeId} type="button" className="chip" onClick={() => pick(x)}>{t(x.label)}</button> })}
             <button type="button" className="chip" onClick={() => setPicking(true)}>{guesses?.length ? t('Something else') : t('Choose type')}</button>
           </div>
-        ) : <button type="button" onClick={() => setPicking(true)} className="chip w-full !justify-start"><span className="size-8">{typeIcon(type)}</span><span className="flex-1 text-start">{type.custom ? type.label : t(type.label)}</span><Pencil size={18} aria-hidden /><span className="sr-only">{t('Change type')}</span></button>}
+        ) : <button type="button" onClick={() => setPicking(true)} className="chip w-full !justify-start"><span className="flex-1 text-start">{type.custom ? type.label : t(type.label)}</span><Pencil size={18} aria-hidden /><span className="sr-only">{t('Change type')}</span></button>}
       </div>
       <div>
         <h2 className="mb-2 font-medium">{t('Colours, main one first')}</h2>
@@ -113,9 +105,9 @@ export function ItemForm({ item, onChange, guesses, needsType }: { item: Item; o
       </div>
       <Field label={t('Name')}><input className="field" value={item.name} maxLength={60} onChange={(e) => set({ name: e.target.value })} /></Field>
       <Choice label={t('Pattern')} options={PATTERNS.map((p) => ({ id: p.id, label: t(p.label) }))} value={item.pattern} onChange={(pattern) => set({ pattern })} />
-      <details className="group border-t border-fold pt-2">
+      <details className="group border-t border-line pt-2">
         <summary className="flex min-h-12 items-center justify-between font-medium" aria-describedby={more}>{t('More details')}<span aria-hidden className="text-xl transition-transform duration-150 group-open:rotate-45">+</span></summary>
-        <p id={more} className="small mb-5 text-wash">{t('Filled in from the type. Change anything that is not right for this piece.')}</p>
+        <p id={more} className="small mb-5 text-muted">{t('Filled in from the type. Change anything that is not right for this piece.')}</p>
         <div className="space-y-6">
           <Slider label={t('How dressy')} value={item.formality} min={1} max={5} onChange={(formality) => set({ formality })} text={t(FORMALITY_LABELS[item.formality - 1]!)} />
           {main && <Slider label={t('Warmth')} value={item.warmth} min={0} max={3} onChange={(w) => set({ warmth: w as Level })} text={t(WARMTH_LABELS[item.warmth]!)} />}
@@ -132,4 +124,4 @@ export function ItemForm({ item, onChange, guesses, needsType }: { item: Item; o
     </div>
   )
 }
-export const FormBar = ({ children }: { children: React.ReactNode }) => <div data-formbar className={cx('sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 mt-8 flex flex-wrap gap-2 border-t border-fold bg-wall px-4 py-3 md:bottom-0')}>{children}</div>
+export const FormBar = ({ children }: { children: React.ReactNode }) => <div data-formbar className={cx('sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-5 mt-8 flex flex-wrap gap-2 border-t border-line bg-bg px-5 py-3 md:bottom-0')}>{children}</div>

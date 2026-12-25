@@ -1,4 +1,4 @@
-# Almi
+# Tana
 
 An offline-first wardrobe app. It answers three questions: what do I wear today, is this worth buying, and what is my wardrobe missing?
 
@@ -7,7 +7,7 @@ No account, no server, no tracking. Photos and data stay on your device.
 ## Install it on a phone
 1. Open the published address in Chrome on Android.
 2. Menu, then **Add to Home screen**, then **Install**.
-3. In Almi, go to **More, Backup and offline** and tap **Download now** (about 33 MB) if you want photo tools without internet. Everything else works offline after the first visit.
+3. In Tana, go to **You, Backup and restore** and tap **Download now** (about 33 MB) if you want photo tools without internet. Everything else works offline after the first visit.
 4. Save a backup now and then. Clearing browser data deletes your wardrobe.
 
 ## Run it
@@ -20,11 +20,6 @@ npm run preview    # serve the build on port 4173
 ```
 
 ## Publish it
-The repository has no remote yet. Create an empty GitHub repository, then:
-```sh
-git remote add origin git@github.com:YOU/REPO.git
-git push -u origin main
-```
 In the repository, choose **Settings, Pages, Source: GitHub Actions**. Every push to `main` then lints, tests, builds with the right base path and deploys.
 
 ## Checks
@@ -39,6 +34,9 @@ In the repository, choose **Settings, Pages, Source: GitHub Actions**. Every pus
 
 The browser checks need Chrome or a Playwright Chromium. Set `CHROME_PATH` if it is not found.
 
+## Design
+`design/DESIGN.md` is the authority. The reference pictures that came with it use invented brands and are kept out of the repository and the app.
+
 ## Change the rules
 Garment types: `src/data/taxonomy.ts`. Dress codes: `src/data/dresscodes.ts` (also editable in the app). What pairs with what, rest days and weights: `src/data/rules.ts`. To add a language, translate `locales/template.json` and register it in `loaders` in `src/lib/i18n.ts`.
 
@@ -47,10 +45,10 @@ Garment types: `src/data/taxonomy.ts`. Dress codes: `src/data/dresscodes.ts` (al
 - On a real phone. All testing used desktop Chrome for Testing at phone size. The camera, the system share sheet, installing, and model speed and memory on Android are unverified.
 - With a real screen reader. Automated checks and keyboard flows pass, which is not the same thing.
 - In Safari and Firefox.
-- The deploy workflow has not run on GitHub. The same steps pass locally from a clean clone.
+- The live site. The build passes on GitHub, but Pages has to be switched on in the repository settings before anything is published.
 
 **Rough by nature**
-- Type suggestions come from a general image model that does not know kurtas or sarees well. Almi asks when it is unsure, and that will be often.
+- Type suggestions come from a general image model that does not know kurtas or sarees well. Tana asks when it is unsure, and that will be often.
 - Cut-outs struggle with low contrast, busy backgrounds and fabric that fills the frame. Tap and brush are there to fix them.
 - Undertone and proportions are coarse rules checked on one photo each. They have not been validated across skin tones or bodies. They move a score by 3% at most and can be corrected or removed.
 - The gap planner's list is close to the shortest, not proven to be. Its prices are guesses to edit, from a fixed currency table.
@@ -64,4 +62,4 @@ Garment types: `src/data/taxonomy.ts`. Dress codes: `src/data/dresscodes.ts` (al
 - Profiles are not password protected.
 
 ## Credits
-Colour combinations: *A Dictionary of Colour Combinations* by Sanzo Wada, through [dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations) (MIT) by Matt DesLauriers, from data by Dain M. Blodorn Kim. Vision: MediaPipe and its models (Apache-2.0). Type: Anek Latin by Ek Type (OFL 1.1). Icons: Lucide (ISC). Almi is MIT licensed.
+Colour combinations: *A Dictionary of Colour Combinations* by Sanzo Wada, through [dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations) (MIT) by Matt DesLauriers, from data by Dain M. Blodorn Kim. Vision: MediaPipe and its models (Apache-2.0). Type: Instrument Sans (OFL 1.1). Sample clothes: public-domain photos from Wikimedia Commons, listed in [public/sample/CREDITS.md](public/sample/CREDITS.md). Icons: Lucide (ISC). Tana is MIT licensed.

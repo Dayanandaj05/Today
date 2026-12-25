@@ -43,6 +43,10 @@ export interface Item {
   price?: number
   laundry: Laundry
   imageId?: string
+  /** The picture is the whole photo, because no cut-out was made */
+  whole?: boolean
+  /** Saved before anyone said what it is, so it stays out of outfits until then */
+  unsorted?: boolean
   status: 'owned' | 'considering'
   sample?: boolean
   createdAt: number
@@ -105,6 +109,8 @@ export interface Msg { text: string; /** Used when params.n is 1 */ one?: string
 
 export interface WadaMatch {
   id: number
+  /** True when only some of the outfit's colours are in the combination */
+  partial?: boolean
   colours: { name: string; hex: string; itemId?: string }[]
 }
 

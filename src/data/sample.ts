@@ -2,27 +2,24 @@ import { makeItem } from '../engine/make'
 import { CURRENCIES } from './taxonomy'
 import type { Item } from '../engine/types'
 
-/** A mixed wardrobe to explore. Everything is marked as a sample and can be removed in one tap. */
-export const sampleWardrobe = (currency = 'USD'): Item[] => [
-  makeItem('tshirt', '#fafafa', { price: 15 }),
-  makeItem('shirt', '#a9c9e6', { price: 38 }),
-  makeItem('shirt', '#f1ece0', { name: 'Off-white linen shirt', fabric: 'Linen', fit: 'relaxed', price: 45 }),
-  makeItem('long-tee', '#8c2f39', { price: 22 }),
-  makeItem('short-kurta', '#c9981f', { pattern: 'embroidery', price: 26 }),
-  makeItem('kurta', '#17757a', { price: 34 }),
-  makeItem('jeans', '#34496b', { name: 'Dark blue jeans', price: 55 }),
-  makeItem('chinos', '#cdb48c', { price: 42 }),
-  makeItem('dress-trousers', '#2b2f36', { price: 65 }),
-  makeItem('salwar', '#f1ece0', { price: 18 }),
-  makeItem('long-skirt', '#6b6b2c', { price: 40 }),
-  makeItem('dress', '#2a3f7a', { pattern: 'dots', colours: [{ hex: '#2a3f7a', share: 0.85 }, { hex: '#f1ece0', share: 0.15 }], price: 58 }),
-  makeItem('saree', '#7a1f3a', { pattern: 'zari', colours: [{ hex: '#7a1f3a', share: 0.8 }, { hex: '#c8a24a', share: 0.2 }], price: 90 }),
-  makeItem('saree-blouse', '#c8a24a', { price: 20 }),
-  makeItem('blazer', '#1b2545', { price: 120 }),
-  makeItem('cardigan', '#a1b08f', { price: 48 }),
-  makeItem('sneakers', '#fafafa', { price: 65 }),
-  makeItem('loafers', '#6d4529', { price: 70 }),
-  makeItem('sandals', '#b98d5e', { price: 32 }),
-  makeItem('bag', '#6d4529', { price: 60 }),
-  makeItem('scarf', '#d9a441', { pattern: 'stripe', colours: [{ hex: '#d9a441', share: 0.7 }, { hex: '#7a1f3a', share: 0.3 }], price: 18 }),
-].map((i) => ({ ...i, sample: true, price: i.price && Math.round(i.price * (CURRENCIES[currency] ?? 1)) }))
+const S = (pic: string, typeId: string, hex: string, extra: Partial<Item>) => ({ pic, item: makeItem(typeId, hex, { ...extra, sample: true }) })
+/**
+ * A small wardrobe to explore, from real public-domain photos cut out with Tana's own tool. Sources are in
+ * public/sample/CREDITS.md. Everything is marked as a sample and can be removed in one tap.
+ */
+export const samples = (currency = 'USD') => [
+  S('cream', 'shirt', '#ddd8cb', { name: 'Cream shirt', price: 45 }),
+  S('saree', 'saree', '#e6d8df', { name: 'White saree with pink flowers', pattern: 'floral', fabric: 'Chiffon', colours: [{ hex: '#e6d8df', share: 0.6 }, { hex: '#b8488a', share: 0.4 }], price: 60 }),
+  S('brown', 'chinos', '#80492b', { name: 'Brown trousers', price: 42, formality: 4 }),
+  S('greenkurta', 'kurta', '#5f602c', { name: 'Green embroidered kurta', pattern: 'embroidery', fabric: 'Silk', arms: 2, colours: [{ hex: '#6b7a34', share: 0.6 }, { hex: '#a78557', share: 0.4 }], price: 48 }),
+  S('oxford', 'formal-shoes', '#252420', { name: 'Black lace-up shoes', price: 85 }),
+  S('tee', 'tshirt', '#5d6161', { name: 'Grey T-shirt', price: 15 }),
+  S('jeans', 'jeans', '#5f7cb4', { name: 'Blue jeans', price: 55 }),
+  S('red', 'shirt', '#a97f7e', { name: 'Dusty rose shirt', price: 38 }),
+  S('dress', 'dress', '#191917', { name: 'Black dress', arms: 0, formality: 4, price: 70 }),
+  S('white', 'formal-shoes', '#e4e2dc', { name: 'White lace-up shoes', formality: 3, price: 70 }),
+  S('mustard', 'kurta', '#b8842a', { name: 'Mustard embroidered kurta', pattern: 'embroidery', fabric: 'Silk', arms: 2, price: 48 }),
+  S('longtee', 'long-tee', '#c4c5c0', { name: 'Light grey long-sleeve top', price: 22 }),
+  S('bag', 'bag', '#a65a32', { name: 'Rust leather bag', price: 60 }),
+].map(({ pic, item }) => ({ pic, item: { ...item, price: item.price && Math.round(item.price * (CURRENCIES[currency] ?? 1)) } }))
+export const sampleWardrobe = (currency?: string): Item[] => samples(currency).map((s) => s.item)

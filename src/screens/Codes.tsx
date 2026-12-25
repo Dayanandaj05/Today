@@ -16,7 +16,7 @@ export function Codes({ id }: { id?: string }) {
   const put = (c: DressCode, deleted = false) => db.codes.put({ key: `${profile.id}:${c.id}`, profileId: profile.id, code: c, deleted })
   if (!id) return (
     <Screen title={t('Dress codes')} back action={<Button onClick={async () => { const c: DressCode = { ...DRESS_CODES[1]!, id: uid(), label: t('My dress code'), custom: true }; await put(c); go(`codes/${c.id}`) }}><Plus size={18} />{t('New')}</Button>}>
-      <ul className="border-t border-fold">{codes.map((c) => <li key={c.id}><a href={href(`codes/${c.id}`)} className="flex min-h-16 items-center border-b border-fold py-2"><span className="flex-1"><span className="block font-medium">{c.label}</span><span className="small block text-wash">{t('{from} to {to}', { from: t(FORMALITY_LABELS[Math.round(c.formality[0]) - 1]!), to: t(FORMALITY_LABELS[Math.round(c.formality[1]) - 1]!).toLowerCase() })}{c.requires.length > 0 && `, ${t('needs {slot}', { slot: list(c.requires.map((s) => t(SLOT_LABELS[s]).toLowerCase())) })}`}</span></span><ChevronRight size={20} aria-hidden className="text-wash rtl:-scale-x-100" /></a></li>)}</ul>
+      <ul className="border-t border-line">{codes.map((c) => <li key={c.id}><a href={href(`codes/${c.id}`)} className="flex min-h-16 items-center border-b border-line py-2"><span className="flex-1"><span className="block font-medium">{c.label}</span><span className="small block text-muted">{t('{from} to {to}', { from: t(FORMALITY_LABELS[Math.round(c.formality[0]) - 1]!), to: t(FORMALITY_LABELS[Math.round(c.formality[1]) - 1]!).toLowerCase() })}{c.requires.length > 0 && `, ${t('needs {slot}', { slot: list(c.requires.map((s) => t(SLOT_LABELS[s]).toLowerCase())) })}`}</span></span><ChevronRight size={20} aria-hidden className="text-muted rtl:-scale-x-100" /></a></li>)}</ul>
     </Screen>
   )
   const c = codes.find((x) => x.id === id)
@@ -26,7 +26,7 @@ export function Codes({ id }: { id?: string }) {
   const known = new Set(TAGS.map((x) => x[0]))
   return (
     <Screen title={c.label} back>
-      <p className="mb-6 text-wash">{t('Changes save as you make them.')}</p>
+      <p className="mb-6 text-muted">{t('Changes save as you make them.')}</p>
       <div className="space-y-7">
         <Field label={t('Name')}><input className="field" defaultValue={c.label} maxLength={40} onBlur={(e) => { const label = e.target.value.trim(); if (label && label !== c.label) set({ label }) }} /></Field>
         <Slider label={t('Least dressy')} min={1} max={5} step={0.5} value={c.formality[0]} onChange={(n) => set({ formality: [n, Math.max(n, c.formality[1])] })} text={t(FORMALITY_LABELS[Math.floor(c.formality[0]) - 1]!)} />

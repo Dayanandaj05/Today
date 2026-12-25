@@ -22,8 +22,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       manifest: {
-        id: base, name: 'Almi', short_name: 'Almi', description: 'Your wardrobe, sorted, offline.',
-        start_url: base, scope: base, display: 'standalone', background_color: '#E6E9EB', theme_color: '#E6E9EB',
+        id: base, name: 'Tana', short_name: 'Tana', description: 'Your wardrobe, sorted, offline.',
+        start_url: base, scope: base, display: 'standalone', background_color: '#F6F2EB', theme_color: '#F6F2EB',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -31,8 +31,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2,png,svg}'],
-        globIgnores: ['wasm/**', 'models/**', '**/*vietnamese*'],
+        globPatterns: ['**/*.{js,css,html,woff2,png,svg,webp}'],
+        globIgnores: ['wasm/**', 'models/**', '**/*italic*'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         runtimeCaching: [

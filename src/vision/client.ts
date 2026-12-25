@@ -1,5 +1,6 @@
 import { LABELS } from '../data/labels'
 import { applyMask, canvas, ctx2d } from '../lib/images'
+import { clearGaps } from './mask'
 import { CUTOUT_FILES, TOOL_FILES, TOOLS_CACHE } from './cache'
 import type { Jobs } from './worker'
 
@@ -43,13 +44,23 @@ export async function segmentAt(photo: HTMLCanvasElement, x: number, y: number):
     mask = new Uint8Array(photo.width * photo.height)
     for (let i = 0; i < mask.length; i++) mask[i] = px[i * 4 + 3]!
   }
-  return { mask, confident: plausible(mask, photo.width, photo.height) }
+  const px = ctx2d(photo, true).getImageData(0, 0, photo.width, photo.height).data
+  mask = clearGaps(px, mask, photo.width, photo.height)
+  return { mask, confident: plausible(mask, photo.width, photo.height) && differs(px, mask) }
 }
 /** A garment photo should fill a fair part of the frame and not run off most of its edges. */
 export function plausible(mask: Uint8Array, w: number, h: number): boolean {
   let on = 0, edge = 0
   for (let i = 0; i < mask.length; i++) if (mask[i]! > 128) { on++; const x = i % w, y = (i / w) | 0; if (!x || !y || x === w - 1 || y === h - 1) edge++ }
   return on / mask.length > 0.05 && on / mask.length < 0.9 && edge / (2 * (w + h)) < 0.35
+}
+
+/** On an empty wall the model still draws a shape. If nothing changes at its edge there is no garment there. */
+export function differs(px: Uint8ClampedArray, mask: Uint8Array): boolean {
+  const s = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]
+  for (let i = 0; i < mask.length; i += 5) { const r = s[mask[i]! > 128 ? 1 : 0]!, l = px[i * 4]! + px[i * 4 + 1]! + px[i * 4 + 2]!; for (let c = 0; c < 3; c++) r[c] = r[c]! + px[i * 4 + c]!; r[3] = r[3]! + 1; r[4] = r[4]! + l * l }
+  const [a, b] = s.map((r) => { const n = r[3]! || 1, m = (r[0]! + r[1]! + r[2]!) / n; return { rgb: [r[0]! / n, r[1]! / n, r[2]! / n], spread: Math.sqrt(Math.max(0, r[4]! / n - m * m)) / 3 } })
+  return Math.hypot(...a!.rgb.map((v, c) => v - b!.rgb[c]!)) > 4 || Math.max(a!.spread, b!.spread) > 4
 }
 
 export interface Guess { typeId: string; score: number }

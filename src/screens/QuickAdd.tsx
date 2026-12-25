@@ -1,4 +1,3 @@
-import { Camera } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { DRESS_CODES } from '../data/dresscodes'
 import { GROUPS, TYPES } from '../data/taxonomy'
@@ -8,12 +7,12 @@ import { listCores } from '../engine/outfit'
 import type { GarmentType } from '../engine/types'
 import { t, tn } from '../lib/i18n'
 import { go } from '../lib/router'
-import { ColourSheet, FormBar, typeIcon } from '../ui/item-form'
+import { ColourSheet, FormBar } from '../ui/item-form'
 import { Button, Screen, useToast } from '../ui/kit'
-import { Picture } from '../ui/picture'
+import { Tile } from '../ui/picture'
 import { useApp } from '../ui/store'
 
-/** The fastest way in: tap a drawing, tap a colour, repeat. No camera needed. */
+/** The fastest way in: tap a type, tap a colour, repeat. Photos can come later. */
 export function QuickAdd() {
   const { profile, owned, types } = useApp(), notify = useToast(), [type, setType] = useState<GarmentType | null>(null)
   const mine = owned.filter((i) => !i.sample), groups = GROUPS.filter((g) => profile.groups.includes(g.id))
@@ -25,14 +24,12 @@ export function QuickAdd() {
     notify(t('{name} added', { name: item.name }), () => removeItems([item.id]))
   }
   return (
-    <Screen title={t('Add your first pieces')} wide action={<Button onClick={() => go('add')}><Camera size={18} />{t('Use photos')}</Button>}>
-      <p className="text-wash">{t('Tap something you own, then its colour. You can add photos later.')}</p>
-      {mine.length > 0 && <ul aria-label={t('Added so far')} className="no-bar mt-4 flex gap-3 overflow-x-auto pb-1">{mine.map((i) => <li key={i.id} className="shrink-0"><Picture item={i} alt={i.name} className="h-20 w-16" /></li>)}</ul>}
+    <Screen title={t('Add without photos')} wide back>
+      <p className="text-muted">{t('Tap something you own, then its colour. Each piece shows as a plain colour until you add its photo.')}</p>
+      {mine.length > 0 && <ul aria-label={t('Added so far')} className="no-bar mt-4 flex gap-3 overflow-x-auto pb-1">{mine.map((i) => <li key={i.id} className="shrink-0"><Tile item={i} alt={i.name} label className="h-24 w-20" /></li>)}</ul>}
       {groups.map((g) => (
-        <section key={g.id} className="mt-6"><h2 className="title mb-2">{t(g.label)}</h2>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2 sm:grid-cols-4 lg:grid-cols-6">
-            {TYPES.filter((x) => x.group === g.id).map((x) => <button key={x.id} type="button" onClick={() => setType(x)} className="flex flex-col items-center gap-2 rounded-control p-2 transition-transform duration-150 active:scale-95"><span className="h-24 w-full">{typeIcon(x)}</span><span className="small text-center">{t(x.label)}</span></button>)}
-          </div>
+        <section key={g.id} className="mt-8"><h2 className="section mb-3">{t(g.label)}</h2>
+          <div className="flex flex-wrap gap-2">{TYPES.filter((x) => x.group === g.id).map((x) => <button key={x.id} type="button" onClick={() => setType(x)} className="chip">{t(x.label)}</button>)}</div>
         </section>
       ))}
       <FormBar>

@@ -5,3 +5,7 @@ public/wasm
 .shots
 *.log
 .DS_Store
+# Layout samples with invented brand names: for comparison on this machine only
+design/reference
+design/stitch
+tana-reference-screens.png

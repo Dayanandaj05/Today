@@ -11,6 +11,9 @@ export interface App {
   profile: Profile
   profiles: Profile[]
   items: Item[]
+  /** Everything in the wardrobe, including pieces that still need details */
+  shelf: Item[]
+  /** Pieces that outfits can use */
   owned: Item[]
   types: TypeMap
   custom: GarmentType[]
@@ -58,7 +61,7 @@ export function useLoad(): App | 'loading' | 'new' {
     const types = typeMap(data.custom), weather = (kv.get(`weather:${profile.id}`) as Weather | undefined) ?? { tempC: 25, rain: false }
     const codeId = codes.find((c) => c.id === kv.get(`code:${profile.id}`))?.id ?? codes[0]!.id
     return {
-      profile, profiles: data.profiles, items: data.items.sort((a, b) => b.createdAt - a.createdAt), owned: data.items.filter((i) => i.status === 'owned'), types, custom: data.custom, codes,
+      profile, profiles: data.profiles, items: data.items.sort((a, b) => b.createdAt - a.createdAt), shelf: data.items.filter((i) => i.status === 'owned'), owned: data.items.filter((i) => i.status === 'owned' && !i.unsorted), types, custom: data.custom, codes,
       wears: data.wears, plans: data.plans, feedback: data.feedback, weather, codeId, recent, lastBackup: kv.get('lastBackup') as number | undefined,
       context: (code, extra) => ({ types, code, weather, prefs: profile.prefs, scan: profile.scan, recent, feedback: data.feedback, ...extra }),
     } satisfies App

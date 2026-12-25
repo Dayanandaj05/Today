@@ -21,14 +21,14 @@ export async function exportBackup(db: AlmiDB = mainDb): Promise<{ blob: Blob; n
   }
   files['data.json'] = strToU8(JSON.stringify(meta))
   const out = await new Promise<Uint8Array>((ok, no) => zip(files, (e, d) => (e ? no(e) : ok(d))))
-  return { blob: new Blob([out as BlobPart], { type: 'application/zip' }), name: `almi-backup-${iso()}.zip` }
+  return { blob: new Blob([out as BlobPart], { type: 'application/zip' }), name: `tana-backup-${iso()}.zip` }
 }
 
 export class BackupError extends Error {}
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)
 function validate(raw: unknown): Meta {
-  if (!isObj(raw) || raw.format !== FORMAT || !isObj(raw.tables) || !Array.isArray(raw.images)) throw new BackupError('This file is not an Almi backup.')
-  if (typeof raw.version !== 'number' || raw.version > VERSION) throw new BackupError('This backup was made by a newer version of Almi. Update the app, then try again.')
+  if (!isObj(raw) || raw.format !== FORMAT || !isObj(raw.tables) || !Array.isArray(raw.images)) throw new BackupError('This file is not a Tana backup.')
+  if (typeof raw.version !== 'number' || raw.version > VERSION) throw new BackupError('This backup was made by a newer version of Tana. Update the app, then try again.')
   const tables = raw.tables
   for (const x of DATA) {
     const rows = tables[x]
@@ -51,7 +51,7 @@ export async function importBackup(file: Blob, db: AlmiDB = mainDb): Promise<() 
     const data = await bytes(file)
     files = await new Promise((ok, no) => unzip(data, (e, d) => (e ? no(e) : ok(d))))
     meta = validate(JSON.parse(strFromU8(files['data.json'] ?? new Uint8Array())))
-  } catch (e) { throw e instanceof BackupError ? e : new BackupError('This file is not an Almi backup.') }
+  } catch (e) { throw e instanceof BackupError ? e : new BackupError('This file is not a Tana backup.') }
   const images: StoredImage[] = meta.images.map((i) => {
     const data = files[`images/${i.id}`], original = files[`originals/${i.id}`]
     if (!data) throw new BackupError('This backup is damaged, so nothing was changed.')

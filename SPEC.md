@@ -1,6 +1,6 @@
-# Almi: spec
+# Tana: spec
 
-Almi (from *almirah / almari / alamari*, the household word for a clothes cupboard across much of South Asia) is an offline-first wardrobe app. It answers three questions:
+Tana is an offline-first wardrobe app. It answers three questions:
 
 1. **What do I wear today?** (Today)
 2. **Is this worth buying?** (Shop, buy check)

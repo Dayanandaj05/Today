@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { preview } from 'vite'
 import { launch } from './browser.mjs'
 const args = process.argv.slice(2), dark = args.includes('--dark'), full = args.includes('--full'), big = args.includes('--big'), only = args.filter((a) => !a.startsWith('--'))
-const routes = only.length ? only : ['today', 'wardrobe', 'quick', 'add', 'item', 'shop', 'buy', 'gaps', 'plan', 'plan/history', 'plan/trip', 'colours', 'codes', 'codes/casual', 'scan', 'more', 'stats', 'laundry', 'preferences', 'profiles', 'settings']
+const routes = only.length ? only : ['today', 'wardrobe', 'outfit', 'item', 'quick', 'add', 'shop', 'buy', 'gaps', 'plan', 'plan/history', 'plan/trip', 'colours', 'codes', 'codes/casual', 'scan', 'you', 'stats', 'laundry', 'preferences', 'profiles', 'settings']
 const server = await preview({ preview: { port: 0 }, logLevel: 'error' }), url = server.resolvedUrls.local[0]
 const axe = readFileSync('node_modules/axe-core/axe.min.js', 'utf8'), b = await launch()
 mkdirSync('.shots', { recursive: true })
@@ -22,7 +22,7 @@ await Promise.all([['phone', 360, 800], ['desk', 1440, 900]].map(async ([size, w
   p.on('pageerror', (e) => { bad++; console.log('ERROR', size, e.message.slice(0, 300)) })
   p.on('console', (m) => { if (m.type() === 'error') { bad++; console.log('CONSOLE', size, m.text().slice(0, 300)) } })
   await p.goto(url)
-  await p.getByRole('button', { name: 'Explore a sample wardrobe' }).waitFor()
+  await p.getByRole('button', { name: 'Try sample clothes' }).waitFor()
   await p.waitForTimeout(500)
   const snap = async (name) => { await p.waitForTimeout(350); await p.screenshot({ path: `.shots/${tag}-${name.replace(/\W/g, '-')}.png`, fullPage: full }); await check(p, `${size} ${name}`) }
   if (!only.length) {
@@ -31,12 +31,13 @@ await Promise.all([['phone', 360, 800], ['desk', 1440, 900]].map(async ([size, w
     await p.getByRole('button', { name: 'Show everything' }).click(); await snap('setup-2')
     await p.getByRole('button', { name: 'Back' }).click(); await p.getByRole('button', { name: 'Back' }).click()
   }
-  await p.getByRole('button', { name: 'Explore a sample wardrobe' }).click()
+  await p.getByRole('button', { name: 'Try sample clothes' }).click()
   await p.getByRole('button', { name: 'Wear this' }).waitFor()
   for (const r of routes) {
     if (r === 'item') { await p.goto(`${url}#/wardrobe`); await p.locator('main li a').first().click() }
+    else if (r === 'outfit') { await p.goto(`${url}#/today`); await p.getByText('See outfit details').click({ force: true }); await p.getByRole('heading', { name: 'Outfit', exact: true }).waitFor() }
     else await p.goto(`${url}#/${r}`)
-    if (r === 'gaps') await p.getByText('Before').waitFor({ timeout: 15000 }).catch(() => {})
+    if (r === 'gaps') await p.getByText('you would have').first().waitFor({ timeout: 15000 }).catch(() => {})
     await snap(r)
   }
 }))

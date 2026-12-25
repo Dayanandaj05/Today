@@ -1,32 +1,33 @@
 @import "tailwindcss";
-@import "@fontsource-variable/anek-latin/wdth.css";
+@import "@fontsource-variable/instrument-sans/wght.css";
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
+/* Tokens from design/DESIGN.md. Colour comes from the outfit, so everything here is linen and walnut. */
 :root {
-  --wall: #e6e9eb; --cloth: #f7f8f9; --fold: #cbd2d6; --edge: #6f7c86; --ink: #18222d; --wash: #4b5863;
-  --indigo: #24386b; --on-indigo: #ffffff; --madder: #9c2b3a; --veil: #18222d73;
+  --bg: #f6f2eb; --tile: #e6dfd2; --tile-dark: #cfc3af; --line: #cbbfa9; --ink: #241e18; --muted: #5c5145;
+  --accent: #8c5a3c; --btn: #241e18; --on-btn: #ffffff; --error: #ba1a1a; --veil: #241e1880;
+  --settle: cubic-bezier(.22, 1, .36, 1); --tl: var(--tile); --td: var(--tile);
   color-scheme: light;
 }
 [data-theme=dark] {
-  --wall: #171c22; --cloth: #212830; --fold: #36414c; --edge: #8493a0; --ink: #eef2f4; --wash: #aab6c0;
-  --indigo: #c3d0f2; --on-indigo: #17223f; --madder: #f2a7ae; --veil: #000000a6;
+  --bg: #1a1511; --tile: #cfc3af; --tile-dark: #6a5a4b; --line: #473c32; --ink: #efeae0; --muted: #cbbfa9;
+  --accent: #d59a75; --btn: #efeae0; --on-btn: #241e18; --error: #ffb4ab; --veil: #000000a6;
   color-scheme: dark;
 }
 @theme inline {
   --color-*: initial;
-  --color-wall: var(--wall); --color-cloth: var(--cloth); --color-fold: var(--fold); --color-edge: var(--edge);
-  --color-ink: var(--ink); --color-wash: var(--wash); --color-indigo: var(--indigo); --color-on-indigo: var(--on-indigo);
-  --color-madder: var(--madder); --color-veil: var(--veil); --color-transparent: transparent; --color-current: currentColor;
-  --font-sans: "Anek Latin Variable", "Noto Sans", system-ui, sans-serif;
-  --radius-control: 10px; --radius-sheet: 20px; --radius-plate: 4px;
-  --ease-settle: cubic-bezier(.2, .8, .2, 1);
+  --color-bg: var(--bg); --color-tile: var(--tile); --color-tile-dark: var(--tile-dark); --color-line: var(--line); --color-ink: var(--ink); --color-muted: var(--muted);
+  --color-accent: var(--accent); --color-btn: var(--btn); --color-on-btn: var(--on-btn); --color-error: var(--error); --color-veil: var(--veil);
+  --color-transparent: transparent; --color-current: currentColor;
+  --font-sans: "Instrument Sans Variable", "Noto Sans", system-ui, sans-serif;
+  --radius-*: initial;
 }
 @layer base {
-  html { background: var(--wall); color: var(--ink); -webkit-text-size-adjust: 100%; }
-  body { font: 400 1rem/1.5 var(--font-sans); overflow-x: hidden; }
-  button, label, summary, [role=slider] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  html { background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+  body { font: 400 .9375rem/1.4 var(--font-sans); overflow-x: hidden; }
+  button, label, summary, a, [role=slider] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   button:not(:disabled), summary, label:has(input) { cursor: pointer; }
-  :focus-visible { outline: 3px solid var(--indigo); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   h1, h2, h3 { text-wrap: balance; }
   p { text-wrap: pretty; }
   h1, h2, h3, p, li, button, a { overflow-wrap: break-word; }
@@ -34,31 +35,46 @@
   summary::-webkit-details-marker { display: none; }
   h1:focus { outline: none; }
 }
-@utility display { font-size: min(2rem, 11.5vw); line-height: 1.08; font-weight: 600; font-stretch: 112%; letter-spacing: -.01em; }
-@utility title { font-size: min(1.375rem, 9vw); line-height: 1.2; font-weight: 600; font-stretch: 106%; }
-@utility small { font-size: .875rem; line-height: 1.25rem; font-weight: 450; }
+@utility title { font-size: min(1.625rem, 10vw); line-height: 1.154; font-weight: 600; letter-spacing: -.0231em; }
+@utility section { font-size: min(1.25rem, 8vw); line-height: 1.2; font-weight: 600; letter-spacing: -.01em; }
+@utility reason { font-size: 1rem; line-height: 1.375; font-weight: 500; }
+@utility small { font-size: .8125rem; line-height: 1.385; }
+@utility tag { font-size: .75rem; line-height: 1.167; font-weight: 500; }
 @utility no-bar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
 
-.chip { display: inline-flex; align-items: center; gap: .5rem; min-height: 48px; padding: 0 .875rem; border: 1px solid var(--edge); border-radius: 10px; background: transparent; max-width: 100%; font-weight: 500; font-size: .9375rem; line-height: 1.2; text-align: start; }
+.chip { display: inline-flex; align-items: center; gap: .5rem; min-height: 48px; padding: 0 .875rem; border: 1px solid var(--line); max-width: 100%; font-weight: 500; line-height: 1.2; text-align: start; transition: background-color 220ms ease-out; }
 .no-bar > .chip { flex-shrink: 0; white-space: nowrap; }
-.chip:has(:checked), .chip[aria-pressed=true] { background: var(--indigo); color: var(--on-indigo); border-color: var(--indigo); }
-.chip:has(:focus-visible) { outline: 3px solid var(--indigo); outline-offset: 2px; }
-.field { width: 100%; min-height: 48px; padding: 0 .875rem; border: 1px solid var(--edge); border-radius: 10px; background: var(--cloth); color: var(--ink); font-size: 1rem; }
-.garment { filter: drop-shadow(0 1px 1px #0000002e); }
+.chip:has(:checked), .chip[aria-pressed=true] { background: var(--btn); color: var(--on-btn); border-color: var(--btn); }
+.chip:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.field { width: 100%; min-height: 48px; padding: 0 .75rem; border: 1px solid var(--muted); background: transparent; color: var(--ink); font-size: 1rem; }
+select.field { background: var(--bg); }
+.tab { display: inline-flex; align-items: center; flex-shrink: 0; min-height: 48px; color: var(--muted); white-space: nowrap; }
+.tab[aria-current], .tab:has(:checked) { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px var(--accent); }
+.tab:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: -3px; }
+
+/* The only shadows in the app: the ones a garment casts. */
+.garment { filter: drop-shadow(0 5px 6px rgb(20 12 6 / .25)); }
+.worn { filter: drop-shadow(0 1px 1px rgb(20 12 6 / .28)) drop-shadow(0 10px 12px rgb(20 12 6 / .22)); }
+.tile { background: var(--tl); }
+[data-theme=dark] .tile { background: var(--td); }
 
 /* Messages sit above the navigation, and above an action bar when there is one. */
 .toasts { bottom: calc(5rem + env(safe-area-inset-bottom)); }
-body:has([data-formbar]) .toasts { bottom: calc(9.75rem + env(safe-area-inset-bottom)); }
+body:has([data-formbar]) .toasts { bottom: calc(10rem + env(safe-area-inset-bottom)); }
 @media (min-width: 48rem) { .toasts { bottom: 1.5rem; } body:has([data-formbar]) .toasts { bottom: 6rem; } }
+/* On Today and in sheets the bottom is busy, so messages move to the top. */
+body:has([role=dialog]) .toasts, body:has([data-onescreen]) .toasts { top: calc(.75rem + env(safe-area-inset-top)); bottom: auto; }
 
-body:has([role=dialog]) .toasts { top: 1rem; bottom: auto; }
-
-@keyframes settle { from { opacity: 0; transform: translateY(-14px) rotate(-1deg); } }
-@keyframes rise { from { transform: translateY(24px); opacity: 0; } }
+@keyframes rise { from { transform: translateY(32px); opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }
-@keyframes pulse { 50% { opacity: .45; } }
-.settle { animation: settle 260ms var(--ease-settle) backwards; }
-.rise { animation: rise 220ms var(--ease-settle); }
-.fade { animation: fade 180ms; }
-.skeleton { background: var(--fold); border-radius: 4px; animation: pulse 1.4s infinite; }
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; } }
+@keyframes pulse { 50% { opacity: .5; } }
+.rise { animation: rise 420ms var(--settle); }
+.fade { animation: fade 220ms ease-out; }
+.skeleton { background: var(--tile); animation: pulse 1.4s infinite; }
+/* A garment moving from its tile to its own page. */
+::view-transition-group(garment) { animation-duration: 420ms; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 220ms; }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

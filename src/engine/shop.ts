@@ -19,6 +19,8 @@ export interface BuyResult {
   matches: Item[]
   unlocked: { code: DressCode; before: number; after: number }[]
   totalUnlocked: number
+  /** Main pieces of the best new outfits, each with the dress code it works for */
+  outfits: { mains: Item[]; code: DressCode }[]
   duplicates: Item[]
   costPerWear?: number
   reasons: Msg[]
@@ -47,8 +49,8 @@ export function buyCheck(item: Item, all: Item[], codes: DressCode[], prefs: Pre
   const unlocked = codes
     .map((code) => ({ code, before: countOutfits(owned, code, prefs, types), after: countOutfits([...owned, candidate], code, prefs, types) }))
     .filter((u) => u.after > u.before)
-  const seen = new Set<string>()
-  for (const c of codes) if (!missingRequired([...owned, candidate], c, prefs, types).length) for (const m of listCores([...owned, candidate], c, prefs, types, candidate)) seen.add(m.map((i) => i.id).join('+'))
+  const seen = new Set<string>(), fresh: { mains: Item[]; code: DressCode; s: number }[] = []
+  for (const c of codes) if (!missingRequired([...owned, candidate], c, prefs, types).length) for (const m of listCores([...owned, candidate], c, prefs, types, candidate)) { const k = m.map((i) => i.id).join('+'); if (!seen.has(k)) fresh.push({ mains: m, code: c, s: colourScore(m, types).score }); seen.add(k) }
   const duplicates = nearDuplicates(candidate, owned, types)
   const hated = prefs.hated.some((h) => distance(h, main(item)) < 0.12), fabric = prefs.avoidFabrics.includes(item.fabric)
   const uncovered = (slot === 'bottom' || slot === 'onepiece') && legsOf(item, types) < prefs.minLegs || slot === 'onepiece' && armsOf(item, types) < prefs.minArms
@@ -72,7 +74,7 @@ export function buyCheck(item: Item, all: Item[], codes: DressCode[], prefs: Pre
   if (over) reasons.push({ text: 'It costs more than the budget you set.' })
   const wears = wearsPerMonth * months
   const verdict = !owned.length ? 'maybe' : fabric || score < 45 ? 'skip' : score >= 68 && !hated && !over && !duplicates.length && (!MAINS.has(slot) || seen.size > 0) ? 'buy' : 'maybe'
-  return { verdict, score, matches: good.slice(0, 6).map((p) => p.o), unlocked, totalUnlocked: seen.size, duplicates, reasons, costPerWear: item.price !== undefined && wears > 0 ? item.price / wears : undefined }
+  return { verdict, score, matches: good.slice(0, 6).map((p) => p.o), unlocked, totalUnlocked: seen.size, outfits: fresh.sort((a, b) => b.s - a.s).slice(0, 8), duplicates, reasons, costPerWear: item.price !== undefined && wears > 0 ? item.price / wears : undefined }
 }
 
 // ---- Gap planner ----

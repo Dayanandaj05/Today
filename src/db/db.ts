@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
+import { samples } from '../data/sample'
 import { iso } from '../lib/dates'
 import { defaultPrefs, uid } from '../engine/make'
 import type { DressCode, Feedback, GarmentType, Item, Plan, Profile, Wear } from '../engine/types'
@@ -83,4 +84,33 @@ export async function removeProfile(id: string): Promise<Undo> {
     for (const x of TABLES) await db.table(x).bulkPut(rows[x]!)
     await setKV('activeProfile', active)
   })
+}
+
+/** Copies the sample photos into the wardrobe like any other. They are part of the app, so this works offline. */
+export async function addSamples(profileId: string, currency: string): Promise<Undo> {
+  const now = Date.now(), rows = await Promise.all(samples(currency).map(async ({ pic, item }, n) => {
+    const r = await fetch(`${import.meta.env.BASE_URL}sample/${pic}.webp`)
+    if (!r.ok) throw new Error('sample')
+    return { image: { id: uid(), profileId, blob: new Blob([await r.arrayBuffer()], { type: 'image/webp' }) }, item: { ...item, profileId, createdAt: now - n } }
+  }))
+  await db.transaction('rw', db.items, db.images, async () => { await db.images.bulkAdd(rows.map((r) => r.image)); await db.items.bulkAdd(rows.map((r) => ({ ...r.item, imageId: r.image.id, whole: false }))) })
+  const ids = rows.map((r) => r.item.id)
+  return async () => { await removeItems(ids) }
+}
+
+/** Pieces saved before the app recorded it: works out from the picture itself whether it is a cut-out. */
+export async function markWhole(items: Item[]) {
+  for (const i of items) {
+    if (!i.imageId || i.whole !== undefined) continue
+    const row = await db.images.get(i.imageId)
+    if (!row) continue
+    try {
+      const bmp = await createImageBitmap(row.blob), c = document.createElement('canvas'); c.width = c.height = 48
+      const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(bmp, 0, 0, 48, 48); bmp.close()
+      const px = g.getImageData(0, 0, 48, 48).data
+      let clear = 0
+      for (let k = 3; k < px.length; k += 4) if (px[k]! < 40) clear++
+      await db.items.update(i.id, { whole: clear < 20 })
+    } catch { /* an unreadable picture is left alone */ }
+  }
 }

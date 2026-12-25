@@ -5,11 +5,11 @@ const listen = (f: () => void) => { addEventListener('hashchange', f); return ()
 
 /** Pages visited in this session, so Back works after plain links too, and returns to the same scroll position. */
 const stack = [{ path: read(), y: 0 }]
-let replacing = false
+let replacing = false, stay = false
 addEventListener('scroll', () => { const top = stack.at(-1)!; if (top.path === read()) top.y = scrollY }, { passive: true })
 addEventListener('hashchange', () => {
   const path = read()
-  if (replacing) { stack[stack.length - 1] = { path, y: 0 }; replacing = false; scrollTo(0, 0); return }
+  if (replacing) { stack[stack.length - 1] = { path, y: 0 }; replacing = false; if (!stay) scrollTo(0, 0); stay = false; return }
   if (stack.length > 1 && stack.at(-2)!.path === path) {
     stack.pop()
     const y = stack.at(-1)!.y
@@ -22,8 +22,9 @@ export function useRoute() {
   return { name, id: id ? decodeURIComponent(id) : undefined, query: new URLSearchParams(query) }
 }
 export const href = (path: string) => `#/${path}`
-export function go(path: string, replace = false) {
+/** `keep` leaves the page where it is, for changes within a page. */
+export function go(path: string, replace = false, keep = false) {
   if (read() === path) return
-  if (replace) { replacing = true; location.replace(href(path)) } else location.hash = `/${path}`
+  if (replace) { replacing = true; stay = keep; location.replace(href(path)) } else location.hash = `/${path}`
 }
 export function back() { if (stack.length > 1) history.back(); else go('today', true) }

@@ -4,7 +4,7 @@ export const getTheme = (): Theme => { try { return (localStorage.getItem('theme
 export function applyTheme() {
   const v = getTheme(), on = v === 'dark' || (v === 'system' && dark.matches)
   document.documentElement.dataset.theme = on ? 'dark' : 'light'
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', on ? '#171c22' : '#e6e9eb')
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', on ? '#1A1511' : '#F6F2EB')
 }
 export function setTheme(v: Theme) { try { localStorage.setItem('theme', v) } catch { /* private mode: lasts until reload */ } applyTheme() }
 dark.addEventListener('change', applyTheme)
