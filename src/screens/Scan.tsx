@@ -30,19 +30,19 @@ export function ScanScreen() {
   }
   const drop = async () => { const old = (await db.images.bulkGet(ids)).filter((x) => !!x); await db.images.bulkDelete(ids); setTick((n) => n + 1); notify(t('Photos deleted. Your results stay.'), async () => { await db.images.bulkPut(old); setTick((n) => n + 1) }) }
   return (
-    <Screen title={t('Profile scan')} back>
-      <p className="text-wash">{t('Entirely optional. It gently reorders outfits that already work and never rules anything out. Photos are read on this device and are not uploaded.')}</p>
+    <Screen title={t('Body and colour scan')} back>
+      <p className="text-muted">{t('Entirely optional. It gently reorders outfits that already work and never rules anything out. Photos are read on this device and are not uploaded.')}</p>
       {error && <div className="mt-4"><Note tone="error">{error}</Note></div>}
-      {shots.length > 0 && <Section title={t('Your scan photos')}><div className="flex gap-3">{shots.map((s) => <img key={s.id} src={s.url} alt={s.id.startsWith('scan-body') ? t('Full-body photo') : t('Face photo')} className="h-32 rounded-plate object-contain" />)}</div><p className="mt-3">{t('Almi does not need these any more. Delete them and keep just the results?')}</p><Button kind="primary" className="mt-3" onClick={() => void drop()}>{t('Delete photos, keep results')}</Button></Section>}
+      {shots.length > 0 && <Section title={t('Your scan photos')}><div className="flex gap-3">{shots.map((s) => <img key={s.id} src={s.url} alt={s.id.startsWith('scan-body') ? t('Full-body photo') : t('Face photo')} className="h-32 object-contain" />)}</div><p className="mt-3">{t('Tana does not need these any more. Delete them and keep just the results?')}</p><Button kind="primary" className="mt-3" onClick={() => void drop()}>{t('Delete photos, keep results')}</Button></Section>}
       <Section title={t('Proportions')} hint={t('Stand facing the camera with your whole body in view, arms a little away from your sides, in clothes that show where your legs start.')}>
         {busy === 'body' ? <Busy label={t('Reading the photo')} /> : <PhotoButtons onFiles={(f) => void read('body', f)} />}
         <div className="mt-5"><Choice label={scan?.proportion ? t('Result, {sure}', { sure: sure(scan.proportion.confidence) }) : t('Or choose yourself')} value={scan?.proportion?.value} onChange={(value) => void set({ proportion: { value, confidence: 1 } })} options={[{ id: 'longer-legs', label: t('Longer legs') }, { id: 'balanced', label: t('Even') }, { id: 'longer-torso', label: t('Longer torso') }]} /></div>
-        <p className="small mt-2 text-wash">{t('Slightly favours either contrast between top and bottom, or close tones.')}</p>
+        <p className="small mt-2 text-muted">{t('Slightly favours either contrast between top and bottom, or close tones.')}</p>
       </Section>
       <Section title={t('Undertone')} hint={t('Face a window in daylight with no strong colour nearby. Artificial light makes this less reliable.')}>
         {busy === 'face' ? <Busy label={t('Reading the photo')} /> : <PhotoButtons onFiles={(f) => void read('face', f)} />}
         <div className="mt-5"><Choice label={scan?.undertone ? t('Result, {sure}', { sure: sure(scan.undertone.confidence) }) : t('Or choose yourself')} value={scan?.undertone?.value} onChange={(value) => void set({ undertone: { value, confidence: 1 } })} options={[{ id: 'warm', label: t('Warm') }, { id: 'neutral', label: t('Neutral') }, { id: 'cool', label: t('Cool') }]} /></div>
-        <p className="small mt-2 text-wash">{t('Slightly favours warm or cool tops. Every colour stays available to you.')}</p>
+        <p className="small mt-2 text-muted">{t('Slightly favours warm or cool tops. Every colour stays available to you.')}</p>
       </Section>
       {scan && <Section title={t('Use')}><Toggle label={t('Use this when ranking')} hint={t('It can move a score by {n}% at most.', { n: num(3) })} checked onChange={async () => { await db.profiles.update(profile.id, { scan: undefined }); await db.images.bulkDelete(ids); setTick((n) => n + 1); notify(t('Scan removed'), () => db.profiles.update(profile.id, { scan })) }} /></Section>}
     </Screen>

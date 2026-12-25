@@ -121,14 +121,14 @@ function assign(id: number, swatches: Swatch[]) {
  * Best combination where every chromatic colour matches a different member, and at least two garments match.
  * Neutrals and denim are "free": they may match but never block a combination.
  */
-export function matchWada(swatches: Swatch[]): { match: WadaMatch; closeness: number } | null {
+export function matchWada(swatches: Swatch[], min = 2): { match: WadaMatch; closeness: number } | null {
   const strict = swatches.filter((s) => !s.free)
   const seed = strict.length ? near(strict[0]!.hex).keys() : new Set(swatches.flatMap((s) => [...near(s.hex).keys()]))
   let best: { match: WadaMatch; closeness: number } | null = null, rank = -1
   for (const id of seed) {
     if (strict.some((s) => !near(s.hex).has(id))) continue
     const a = assign(id, swatches)
-    if (!a || a.used.size < 2) continue
+    if (!a || a.used.size < min) continue
     const combo = COMBOS.get(id)!, closeness = 1 - a.d / a.used.size / TOLERANCE
     const r = a.used.size + a.used.size / combo.length + closeness
     if (r > rank) {
@@ -137,6 +137,17 @@ export function matchWada(swatches: Swatch[]): { match: WadaMatch; closeness: nu
     }
   }
   return best
+}
+
+/**
+ * The combination to stand an outfit on. A full match when there is one, otherwise the combination that holds
+ * the most of the outfit's colours, marked as partial. Null when nothing is close.
+ */
+export function comboFor(swatches: Swatch[]): WadaMatch | undefined {
+  const full = matchWada(swatches)
+  if (full) return full.match
+  const loose = swatches.map((s) => ({ ...s, free: true })), some = matchWada(loose) ?? matchWada(loose, 1)
+  return some ? { ...some.match, partial: true } : undefined
 }
 
 /** Fallback for colours no combination covers: gentle hue rules plus contrast in lightness. 0 to 1. */

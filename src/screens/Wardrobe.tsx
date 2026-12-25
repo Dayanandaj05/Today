@@ -1,50 +1,67 @@
-import { Droplets, ListChecks, Plus, Trash2 } from 'lucide-react'
+import { Droplets, ListChecks, Search, Trash2 } from 'lucide-react'
 import { useDeferredValue, useMemo, useState } from 'react'
-import { SLOT_LABELS, SLOTS } from '../data/taxonomy'
+import { FAMILIES, SLOTS, TAB_LABELS } from '../data/taxonomy'
 import { patchItems, removeItems } from '../db/db'
 import { colourName, main } from '../engine/colour'
 import { typeOf } from '../engine/outfit'
-import type { Slot } from '../engine/types'
+import type { Item, Slot } from '../engine/types'
 import { t, tn } from '../lib/i18n'
+import { morph } from '../lib/morph'
 import { go, href } from '../lib/router'
 import { FormBar } from '../ui/item-form'
-import { Button, Choice, cx, Empty, IconButton, Screen, useToast } from '../ui/kit'
-import { Picture } from '../ui/picture'
+import { Button, cx, Empty, IconButton, Screen, useToast } from '../ui/kit'
+import { Tile, tileLabel } from '../ui/picture'
 import { useApp } from '../ui/store'
+import { NoClothes } from './Today'
 
+type Tab = Slot | 'all' | 'wash'
 export function Wardrobe() {
-  const { owned, types, recent } = useApp(), notify = useToast(), [slot, setSlot] = useState<Slot | 'all' | 'wash'>('all'), [q, setQ] = useState(''), [sort, setSort] = useState('new'), [picked, setPicked] = useState<Set<string> | null>(null)
+  const { shelf, types, recent } = useApp(), notify = useToast(), [slot, setSlot] = useState<Tab>('all'), [family, setFamily] = useState<string | null>(null), [finding, setFinding] = useState(false), [q, setQ] = useState(''), [sort, setSort] = useState('new'), [picked, setPicked] = useState<Set<string> | null>(null)
   const text = useDeferredValue(q.trim().toLowerCase())
-  const slots = SLOTS.filter((s) => owned.some((i) => typeOf(i, types).slot === s)), washing = owned.filter((i) => i.laundry === 'wash').length
+  const slots = SLOTS.filter((s) => shelf.some((i) => !i.unsorted && typeOf(i, types).slot === s)), washing = shelf.some((i) => i.laundry === 'wash')
+  const names = useMemo(() => new Map(shelf.map((i) => [i.id, colourName(main(i))])), [shelf]), families = FAMILIES.filter((f) => [...names.values()].some((n) => f.names.includes(n)))
   const shown = useMemo(() => {
-    const l = owned.filter((i) => (slot === 'all' || (slot === 'wash' ? i.laundry === 'wash' : typeOf(i, types).slot === slot)) && (!text || `${i.name} ${t(typeOf(i, types).label)} ${t(colourName(main(i)))} ${i.fabric}`.toLowerCase().includes(text)))
+    const only = FAMILIES.find((f) => f.id === family)?.names
+    const l = shelf.filter((i) => (slot === 'all' || (slot === 'wash' ? i.laundry === 'wash' : !i.unsorted && typeOf(i, types).slot === slot)) && (!only || only.includes(names.get(i.id)!)) && (!text || `${i.name} ${t(typeOf(i, types).label)} ${t(names.get(i.id)!)} ${t(i.fabric)}`.toLowerCase().includes(text)))
     return l.sort((a, b) => sort === 'new' ? b.createdAt - a.createdAt : sort === 'name' ? a.name.localeCompare(b.name) : (recent.get(b.id) ?? 1e6) - (recent.get(a.id) ?? 1e6))
-  }, [owned, types, slot, text, sort, recent])
-  const samples = owned.filter((i) => i.sample).map((i) => i.id)
+  }, [shelf, types, slot, family, names, text, sort, recent])
+  if (!shelf.length) return <NoClothes title={t('Wardrobe')} />
+  const samples = shelf.filter((i) => i.sample).map((i) => i.id), tabs: [Tab, string][] = [['all', t('All')], ...slots.map((s): [Tab, string] => [s, t(TAB_LABELS[s])]), ...(washing ? [['wash', t('In the wash')] as [Tab, string]] : [])]
   const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const bulk = async (f: (ids: string[]) => Promise<() => Promise<void>>, msg: string) => { const ids = [...picked!]; setPicked(null); notify(msg, await f(ids)) }
+  const reset = () => { setQ(''); setSlot('all'); setFamily(null) }
+  const said = (i: Item) => `${tileLabel(i, types)}: ${i.name}`
+  const body = (i: Item) => <><Tile item={i} label className={cx('size-full', i.laundry === 'wash' && 'opacity-45')} />{i.laundry === 'wash' && <span className="absolute end-1.5 top-1.5 text-[#241e18]"><Droplets size={18} aria-label={t('In the wash')} /></span>}</>
   return (
-    <Screen title={t('Wardrobe')} wide action={<><IconButton label={picked ? t('Stop selecting') : t('Select several')} aria-pressed={!!picked} onClick={() => setPicked(picked ? null : new Set())} className={picked ? 'bg-fold' : ''}><ListChecks /></IconButton><Button kind="primary" onClick={() => go('add')}><Plus size={20} />{t('Add')}</Button></>}>
-      {!owned.length ? <Empty title={t('Nothing here yet')} text={t('Five pieces are enough for a first outfit: two tops, two bottoms and a pair of shoes, or any mix you wear.')}><Button kind="primary" onClick={() => go('quick')}>{t('Add pieces quickly')}</Button><Button onClick={() => go('add')}>{t('Use photos')}</Button></Empty> : <>
-        <div className="mb-3 flex flex-wrap gap-2">
-          <input type="search" className="field min-w-32 !w-auto flex-1" placeholder={t('Search')} aria-label={t('Search your wardrobe')} value={q} onChange={(e) => setQ(e.target.value)} />
-          <select className="field !w-auto" aria-label={t('Sort by')} value={sort} onChange={(e) => setSort(e.target.value)}><option value="new">{t('Newest')}</option><option value="name">{t('Name')}</option><option value="rest">{t('Least worn')}</option></select>
-        </div>
-        <Choice scroll hideLabel label={t('Show')} value={slot} onChange={setSlot} options={[{ id: 'all' as const, label: t('All') }, ...(washing ? [{ id: 'wash' as const, label: t('In the wash') }] : []), ...slots.map((s) => ({ id: s, label: t(SLOT_LABELS[s]) }))]} />
-        {samples.length > 0 && <p className="small mt-3 flex flex-wrap items-center gap-x-3 text-wash">{t('Sample pieces are included.')}<button type="button" className="min-h-12 font-medium text-indigo underline underline-offset-4" onClick={async () => notify(t('Sample wardrobe removed'), await removeItems(samples))}>{t('Remove samples')}</button></p>}
-        <p role="status" className="sr-only">{tn('{n} piece shown', '{n} pieces shown', shown.length)}</p>
-        {!shown.length && <Empty title={t('No matches')} text={t('Try another word or show everything.')}><Button onClick={() => { setQ(''); setSlot('all') }}>{t('Show everything')}</Button></Empty>}
-        <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-x-3 gap-y-5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-          {shown.map((i) => {
-            const on = picked?.has(i.id), body = <><Picture item={i} className={cx('h-32 w-full transition-opacity duration-150 md:h-40', i.laundry === 'wash' && 'opacity-45')} /><span className="small mt-2 line-clamp-2 text-center">{i.name}</span>{i.laundry === 'wash' && <span className="small flex items-center justify-center gap-1 text-wash"><Droplets size={14} aria-hidden />{t('In the wash')}</span>}</>
-            return <li key={i.id} className="[contain-intrinsic-size:auto_190px] [content-visibility:auto]">{picked ? <button type="button" aria-pressed={on} onClick={() => toggle(i.id)} className={cx('w-full rounded-control p-1', on ? 'bg-cloth ring-3 ring-indigo ring-inset' : 'ring-1 ring-fold ring-inset')}>{body}</button> : <a href={href(`item/${i.id}`)} className="block rounded-control p-1">{body}</a>}</li>
-          })}
-        </ul>
-        {picked && <FormBar><p role="status" className="flex-1 self-center">{tn('{n} selected', '{n} selected', picked.size)}</p>
-          <IconButton label={t('Delete selected')} disabled={!picked.size} onClick={() => void bulk(removeItems, tn('{n} piece deleted', '{n} pieces deleted', picked.size))}><Trash2 /></IconButton>
-          <Button disabled={!picked.size} onClick={() => void bulk((ids) => patchItems(ids, { laundry: 'clean' }), t('Marked as clean'))}>{t('Clean')}</Button>
-          <Button disabled={!picked.size} onClick={() => void bulk((ids) => patchItems(ids, { laundry: 'wash' }), t('Put in the wash'))}>{t('Wash')}</Button></FormBar>}
-      </>}
+    <Screen title={t('Wardrobe')} wide action={<>
+      <p role="status" className="small text-muted">{tn('{n} item', '{n} items', shown.length)}</p>
+      <IconButton label={finding ? t('Close search') : t('Search and sort')} aria-expanded={finding} onClick={() => { setFinding(!finding); setQ('') }}><Search size={21} strokeWidth={1.7} /></IconButton>
+      <IconButton label={picked ? t('Stop selecting') : t('Select several')} aria-pressed={!!picked} onClick={() => setPicked(picked ? null : new Set())} className={cx('-me-3', picked && 'bg-btn text-on-btn')}><ListChecks size={21} strokeWidth={1.7} /></IconButton>
+    </>}>
+      {finding && <div className="mb-2 flex flex-wrap gap-2">
+        <input autoFocus type="search" className="field min-w-32 !w-auto flex-1" placeholder={t('Search')} aria-label={t('Search your wardrobe')} value={q} onChange={(e) => setQ(e.target.value)} />
+        <select className="field !w-auto" aria-label={t('Sort by')} value={sort} onChange={(e) => setSort(e.target.value)}><option value="new">{t('Newest')}</option><option value="name">{t('Name')}</option><option value="rest">{t('Least worn')}</option></select>
+      </div>}
+      <fieldset className="-mx-5 min-w-0 border-b border-line md:mx-0"><legend className="sr-only">{t('Type')}</legend>
+        <div className="no-bar flex gap-[22px] overflow-x-auto px-5 md:px-0">{tabs.map(([id, label]) => <label key={id} className="tab relative"><input type="radio" name="type" className="absolute inset-0 opacity-0" checked={slot === id} onChange={() => setSlot(id)} />{label}</label>)}</div>
+      </fieldset>
+      {families.length > 1 && <div role="group" aria-label={t('Colour')} className="no-bar -mx-5 flex overflow-x-auto px-[9px] py-2 md:mx-0 md:px-0">
+        {families.map((f) => <button key={f.id} type="button" title={t(f.label)} aria-label={t(f.label)} aria-pressed={family === f.id} onClick={() => setFamily(family === f.id ? null : f.id)} className="grid size-12 shrink-0 place-items-center"><span className={cx('size-[26px] border border-line', family === f.id && 'outline-2 outline-offset-3 outline-ink')} style={{ background: f.hex }} /></button>)}
+      </div>}
+      {!shown.length && <Empty title={t('No matches')} text={t('Try another word or show everything.')}><Button onClick={reset}>{t('Show everything')}</Button></Empty>}
+      <ul className="-mx-4 grid grid-cols-6 gap-1 md:mx-0 md:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
+        {shown.map((i, n) => {
+          const on = picked?.has(i.id), large = n % 8 < 2
+          return <li key={i.id} className={cx('relative [content-visibility:auto] md:col-span-1 md:h-60', large ? 'col-span-3 h-[214px]' : 'col-span-2 h-[178px]')}>{picked
+            ? <button type="button" aria-label={said(i)} aria-pressed={on} onClick={() => toggle(i.id)} className="block size-full">{body(i)}{on && <span aria-hidden className="absolute inset-0 grid place-items-start border-3 border-btn"><span className="grid size-7 place-items-center bg-btn text-on-btn">✓</span></span>}</button>
+            : <a href={href(`item/${i.id}`)} aria-label={said(i)} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); morph(e.currentTarget.querySelector('img'), () => go(`item/${i.id}`)) }} className="block size-full">{body(i)}</a>}</li>
+        })}
+      </ul>
+      {samples.length > 0 && !picked && <p className="small mt-4 flex flex-wrap items-center gap-x-3 text-muted">{t('Sample clothes are included.')}<button type="button" className="min-h-12 font-medium text-ink underline underline-offset-4" onClick={async () => notify(t('Sample clothes removed'), await removeItems(samples))}>{t('Remove samples')}</button></p>}
+      {picked && <FormBar><p role="status" className="flex-1 self-center">{tn('{n} selected', '{n} selected', picked.size)}</p>
+        <IconButton label={t('Delete selected')} disabled={!picked.size} onClick={() => void bulk(removeItems, tn('{n} piece deleted', '{n} pieces deleted', picked.size))}><Trash2 size={21} strokeWidth={1.7} /></IconButton>
+        <Button className="!px-3" disabled={!picked.size} onClick={() => void bulk((ids) => patchItems(ids, { laundry: 'clean' }), t('Marked as clean'))}>{t('Clean')}</Button>
+        <Button className="!px-3" disabled={!picked.size} onClick={() => void bulk((ids) => patchItems(ids, { laundry: 'wash' }), t('Put in the wash'))}>{t('Wash')}</Button></FormBar>}
     </Screen>
   )
 }

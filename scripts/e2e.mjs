@@ -18,7 +18,7 @@ async function open({ sample = false, phone = true, ...o } = {}) {
   p.on('pageerror', (e) => errors.push(e.message))
   p.on('console', (m) => { if (m.type() === 'error' && !/INFO: Created TensorFlow|ERR_INTERNET_DISCONNECTED/.test(m.text())) errors.push(m.text()) })
   await p.goto(url)
-  if (sample) { await p.getByRole('button', { name: 'Explore a sample wardrobe' }).click(); await p.getByRole('button', { name: 'Wear this' }).waitFor() }
+  if (sample) { await p.getByRole('button', { name: 'Try sample clothes' }).click(); await p.getByRole('button', { name: 'Wear this' }).waitFor() }
   return { c, p, btn: (name, exact) => p.getByRole('button', { name, exact }), go: (r) => p.goto(`${url}#/${r}`), toast: (t) => p.getByRole('status').filter({ hasText: t }).first().waitFor() }
 }
 /** A pretend phone photo: a drawn garment on a textured floor. */
@@ -38,7 +38,7 @@ const flows = {
     const { p, btn, toast } = await open(), t0 = Date.now()
     await btn('Set up my wardrobe').click()
     for (const g of ['Everyday tops and bottoms', 'Shirts and tailoring', 'Shoes and sandals']) await p.getByRole('checkbox', { name: g }).check({ force: true })
-    await btn('Continue').click(); await btn('Add my first pieces').click()
+    await btn('Continue').click(); await btn('Add my first clothes').click(); await btn('Add several quickly').click()
     for (const [type, colour] of [['T-shirt', 'White'], ['Button-up shirt', 'Sky blue'], ['Jeans', 'Denim blue'], ['Chinos', 'Beige'], ['Trainers', 'White']]) {
       await btn(type, true).click(); await p.getByRole('dialog').getByRole('button', { name: colour, exact: true }).click(); await toast('added')
     }
@@ -47,24 +47,30 @@ const flows = {
     assert.ok(await btn('Wear this').evaluate((e) => e.getBoundingClientRect().bottom < innerHeight - 64), 'Wear this should be visible without scrolling at 360x800')
     const total = await p.getByText(/1 of \d+/).count(); assert.ok(total)
   },
-  async 'today: wear, lock, shuffle, like, reject, undo'() {
-    const { p, btn, toast } = await open({ sample: true }), names = () => p.locator('section[aria-label="Outfit suggestions"] [role=img]').getAttribute('aria-label')
-    const first = await names()
-    await btn('Next outfit').click(); await p.waitForTimeout(300); assert.notEqual(await names(), first)
-    await btn('Previous outfit').click(); await p.waitForTimeout(300); assert.equal(await names(), first)
+  async 'today: swipe, wear, swap, lock, like, reject, undo'() {
+    const { p, btn, go, toast } = await open({ sample: true }), names = async () => (await p.locator('[data-onescreen] header [role=status]').textContent()).split(': ')[1].split(', ')
+    const same = async (x, m) => assert.deepEqual(await names(), x, m), first = await names()
+    await btn('Next outfit').click(); await p.waitForTimeout(300); assert.notDeepEqual(await names(), first)
+    await btn('Previous outfit').click(); await p.waitForTimeout(500); await same(first)
     const box = await p.locator('section[aria-label="Outfit suggestions"]').boundingBox()
-    await p.mouse.move(box.x + 250, box.y + 150); await p.mouse.down(); await p.mouse.move(box.x + 60, box.y + 150, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(400)
-    assert.notEqual(await names(), first, 'swipe should move on')
-    await btn('Previous outfit').click(); await p.waitForTimeout(300)
-    await btn('Wear this').click(); await toast('Marked as worn today'); await btn('Wearing this').waitFor(); assert.equal(await names(), first, 'outfit stays put after wearing')
+    await p.mouse.move(box.x + 300, box.y + 250); await p.mouse.down(); await p.mouse.move(box.x + 60, box.y + 250, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(600)
+    assert.notDeepEqual(await names(), first, 'swipe should move on')
+    await btn('Previous outfit').click(); await p.waitForTimeout(500); await same(first)
+    await btn('Wear this').click(); await toast('Marked as worn today'); await btn('Wearing this').waitFor(); await same(first, 'outfit stays put after wearing')
     await btn('Undo').click(); await btn('Wear this').waitFor()
-    const lock = p.getByRole('button', { name: /^Lock / }).first(), locked = (await lock.getAttribute('aria-label')).slice(5)
-    await lock.click(); await btn('Shuffle').click(); await p.waitForTimeout(400); assert.ok((await names()).includes(locked), 'locked piece stays')
-    await p.getByRole('button', { name: `Unlock ${locked}` }).click(); await p.waitForTimeout(300)
-    await btn('Like this outfit').click(); await toast('Liked')
-    const before = await names(); await btn('Not for me').click(); await p.waitForTimeout(400); assert.notEqual(await names(), before); await btn('Undo').click(); await p.waitForTimeout(400); assert.equal(await names(), before)
-    const [d] = await Promise.all([p.waitForEvent('download'), btn('Share as an image').click()]); await d.saveAs('.shots/shared.png'); assert.ok(readFileSync('.shots/shared.png').length > 20000)
-    await btn(/^Dress code/).click(); await btn('Wedding or festive').click(); await p.waitForTimeout(300); assert.match(await names(), /saree|kurta/i)
+    // Swap changes the tapped piece and nothing else, and it is still there after a look at the details.
+    await btn('Swap', true).click(); await btn(/^Swap ./).first().click(); await p.waitForTimeout(600)
+    const swapped = await names(); assert.equal(swapped.filter((x) => !first.includes(x)).length, 1, 'exactly one piece changes')
+    await btn('Done').click(); await p.getByText('See outfit details').click({ force: true }); await p.getByRole('heading', { name: 'Why it works' }).waitFor()
+    for (const n of swapped) await p.locator('main li').getByText(n, { exact: true }).first().waitFor()
+    await btn(`Lock ${swapped[1]}`).click(); await btn('Change everything else').click(); await p.waitForTimeout(400); await btn(`Unlock ${swapped[1]}`).waitFor()
+    await btn('Like', true).click(); await toast('Liked'); await btn('Liked', true).waitFor()
+    const [d] = await Promise.all([p.waitForEvent('download'), btn('Share', true).click()]); await d.saveAs('.shots/shared.png'); assert.ok(readFileSync('.shots/shared.png').length > 20000)
+    await btn('Back').click(); await btn('Wear this').waitFor(); const now = await names(); assert.ok(now.includes(swapped[1]), 'changes carry back to Today')
+    await p.getByText('See outfit details').click({ force: true }); await btn('Not for me').click(); await toast('less like this'); await btn('Wear this').waitFor(); assert.notDeepEqual(await names(), now)
+    await p.getByRole('heading', { level: 1 }).getByRole('button').click(); await p.getByRole('radio', { name: 'Hot' }).click({ force: true }); await btn(/^Wedding or festive/).click(); await p.waitForTimeout(500); assert.match((await names()).join(), /kurta|saree|dress/i); await p.getByText('Hot day').waitFor()
+    assert.ok(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight), 'Today fits without scrolling')
+    await go('wardrobe'); await p.getByRole('link', { name: /Blue jeans/ }).click(); await btn('Style this').click(); await p.getByText('With Blue jeans').waitFor(); assert.ok((await names()).includes('Blue jeans'))
   },
   async 'photos: cut out, ask, fix, save, buy check, all offline'() {
     const { c, p, btn, go, toast } = await open({ sample: true })
@@ -74,12 +80,12 @@ const flows = {
     const tee = await photo(p, '#1d6f5c')
     await go('add'); await p.getByTestId('files').setInputFiles([file('a.jpg', tee), file('b.jpg', await photo(p, '#7a1f3a', 'trousers')), { name: 'c.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('nope') }])
     await p.getByText('This file is not a photo').waitFor({ timeout: 20000 }); await p.locator('main li .skeleton').first().waitFor({ state: 'detached', timeout: 20000 })
-    await p.getByRole('button', { name: /Tell Almi|Edit/ }).first().click()
-    await btn(/Fix cut-out|Cut out garment/).click()
+    await p.getByRole('button', { name: 'Edit' }).first().click()
+    await btn(/Erase or restore|Cut out garment/).click()
     if (await p.locator('.toasts > div').count()) { await p.locator('.toasts > div').click(); assert.equal(await p.getByRole('dialog').count(), 1, 'a message must not close the sheet') }
-    const canvas = p.getByRole('application'); await canvas.focus(); await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter'); await btn('Use cut-out').waitFor()
+    await p.getByRole('radio', { name: 'Tap' }).check({ force: true }); await p.getByRole('radio', { name: 'Restore' }).check({ force: true }); const canvas = p.getByRole('application'); await canvas.focus(); await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter'); await btn('Use cut-out').waitFor()
     await p.getByText('Finding the edges').waitFor({ state: 'detached', timeout: 30000 }); await p.screenshot({ path: '.shots/phone-cutout.png' })
-    await p.getByRole('radio', { name: 'Brush' }).check({ force: true }); await p.getByRole('radio', { name: 'Remove' }).check({ force: true }); await canvas.focus(); await p.keyboard.press('Enter'); await btn('Undo').click()
+    await p.getByRole('radio', { name: 'Brush' }).check({ force: true }); await p.getByRole('radio', { name: 'Erase' }).check({ force: true }); await canvas.focus(); await p.keyboard.press('Enter'); await btn('Undo').click()
     await btn('Use cut-out').click()
     await p.getByRole('button', { name: /Something else|Choose type|Change type/ }).first().click(); await p.getByRole('dialog').getByRole('button', { name: 'T-shirt', exact: true }).click()
     await p.screenshot({ path: '.shots/phone-draft.png' })
@@ -87,7 +93,7 @@ const flows = {
     await btn('Add to wardrobe').click(); await toast('added')
     await go('buy'); await p.getByTestId('files').setInputFiles(file('a.jpg', tee)); await p.getByLabel(/^Price in/).first().fill('900', { timeout: 20000 })
     if (await btn(/Choose what it is first/).count()) { await p.getByRole('button', { name: /Something else|Choose type/ }).click(); await p.getByRole('dialog').getByRole('button', { name: 'T-shirt', exact: true }).click() }
-    await btn('Check it').click(); await p.getByText('match with your wardrobe').waitFor(); await p.getByText('You already own something close').waitFor(); await p.screenshot({ path: '.shots/phone-buy-result.png', fullPage: true })
+    await btn('Check it').click(); await p.getByText('How often would you wear it?').waitFor(); await p.getByText('You already own something close').waitFor(); await p.getByRole('heading', { name: /new outfits?$/ }).waitFor(); await p.screenshot({ path: '.shots/phone-buy-result.png', fullPage: true })
     await btn('Save for later').click(); await p.getByText('Thinking about').waitFor()
     await p.reload(); await p.getByText('Thinking about').waitFor()
   },
@@ -95,11 +101,11 @@ const flows = {
     const { c, p, btn, go } = await open({ sample: true })
     await go('add'); await btn('Describe a piece').click(); await p.getByRole('dialog').getByRole('button', { name: 'Saree', exact: true }).click()
     const name = p.getByLabel('Name', { exact: true }); await name.click(); await name.press('End'); await p.keyboard.type(' from Amma'); assert.match(await name.inputValue(), /from Amma$/)
-    await btn('Add to wardrobe').click(); await p.getByRole('link', { name: /from Amma/ }).waitFor()
+    await btn('Add to wardrobe').click(); await p.getByRole('link', { name: /from Amma/ }).waitFor(); for (let n = 0; n < 2; n++) { await p.evaluate(async () => { const r = indexedDB.open('almi'); await new Promise((ok) => { r.onsuccess = ok }); const s = r.result.transaction('items', 'readwrite').objectStore('items'), q = s.getAll(); await new Promise((ok) => { q.onsuccess = () => { q.result.forEach((i, k) => s.put({ ...i, id: `${i.id}${k}`, createdAt: k })); ok() } }) }) } await p.reload(); await p.locator('main li a').nth(20).waitFor({ state: 'attached' })
     await p.evaluate(() => scrollTo(0, 500)); await p.waitForTimeout(150); const y = await p.evaluate(() => scrollY)
     await p.locator('main li a').nth(9).click(); await btn('Save changes').waitFor(); await btn('Back').click(); await p.getByRole('heading', { name: 'Wardrobe', exact: true }).waitFor(); await p.waitForTimeout(250)
     assert.ok(Math.abs((await p.evaluate(() => scrollY)) - y) < 5, 'scroll position is restored')
-    const q = await c.newPage(); await q.addInitScript(() => { Object.defineProperty(IDBFactory.prototype, 'open', { value: () => { throw new DOMException('blocked', 'SecurityError') } }) }); q.setDefaultTimeout(8000); await q.goto(url); await q.getByText('Almi cannot open its storage').waitFor()
+    const q = await c.newPage(); await q.addInitScript(() => { Object.defineProperty(IDBFactory.prototype, 'open', { value: () => { throw new DOMException('blocked', 'SecurityError') } }) }); q.setDefaultTimeout(8000); await q.goto(url); await q.getByText('Tana cannot open its storage').waitFor()
   },
   async 'plan: week, wear history, trip'() {
     const { p, btn, go, toast } = await open({ sample: true })
@@ -115,23 +121,37 @@ const flows = {
   async 'data: backup, restore, damaged file, profiles'() {
     const { p, btn, go, toast } = await open({ sample: true, phone: false })
     await go('settings'); const [d] = await Promise.all([p.waitForEvent('download'), btn('Save a backup').click()]); await d.saveAs('.shots/backup.zip')
-    await go('wardrobe'); await btn('Remove samples').click(); await p.getByText('Nothing here yet').waitFor()
+    await go('wardrobe'); await btn('Remove samples').click(); await p.getByText('Add a top, a bottom and shoes').waitFor()
     await go('settings'); const input = p.locator('input[type=file]')
-    await input.setInputFiles({ name: 'x.zip', mimeType: 'application/zip', buffer: Buffer.from('junk') }); await p.getByRole('alert').filter({ hasText: 'not an Almi backup' }).waitFor()
-    await input.setInputFiles('.shots/backup.zip'); await toast('Backup restored'); await go('wardrobe'); assert.equal(await p.locator('main li a').count(), 21)
-    await go('profiles'); await btn('Add a profile').click(); await p.getByRole('checkbox', { name: 'Modest wear' }).check({ force: true }); await btn('Continue').click(); await p.getByLabel('Name for this wardrobe').fill('Second'); await btn('Add my first pieces').click()
-    await p.getByRole('heading', { name: 'Modest wear' }).waitFor(); await go('wardrobe'); await p.getByText('Nothing here yet').waitFor()
+    await input.setInputFiles({ name: 'x.zip', mimeType: 'application/zip', buffer: Buffer.from('junk') }); await p.getByRole('alert').filter({ hasText: 'not a Tana backup' }).waitFor()
+    await input.setInputFiles('.shots/backup.zip'); await toast('Backup restored'); await go('wardrobe'); assert.equal(await p.locator('main li a').count(), 13)
+    await go('profiles'); await btn('Add a profile').click(); await p.getByRole('checkbox', { name: 'Modest wear' }).check({ force: true }); await btn('Continue').click(); await p.getByLabel('Name for this wardrobe').fill('Second'); await btn('Add my first clothes').click(); await btn('Add several quickly').click()
+    await p.getByRole('heading', { name: 'Modest wear' }).waitFor(); await go('wardrobe'); await p.getByText('Add a top, a bottom and shoes').waitFor()
     await go('profiles'); await btn('Switch to Me').click(); await toast('Switched'); await btn('Delete Second').click(); await toast('Second deleted'); await btn('Undo').click(); await btn('Switch to Second').waitFor()
   },
   async 'offline: every route survives a reload'() {
     const { c, p, btn } = await open({ sample: true })
     await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await btn('Wear this').waitFor(); await c.setOffline(true)
-    for (const r of ['today', 'wardrobe', 'quick', 'add', 'shop', 'buy', 'gaps', 'plan', 'plan/trip', 'colours', 'codes', 'scan', 'more', 'stats', 'settings']) { await p.goto(`${url}#/${r}`); await p.reload(); await p.locator('main h1').waitFor({ timeout: 8000 }); assert.equal(await p.getByText('This screen stopped').count(), 0, r) }
-    await p.goto(`${url}#/gaps`); await p.getByText('Before').waitFor()
+    for (const r of ['today', 'wardrobe', 'quick', 'add', 'shop', 'buy', 'gaps', 'plan', 'plan/trip', 'colours', 'codes', 'scan', 'you', 'more', 'stats', 'settings']) { await p.goto(`${url}#/${r}`); await p.reload(); await p.locator('main h1').waitFor({ timeout: 8000 }); assert.equal(await p.getByText('This screen stopped').count(), 0, r) }
+    await p.goto(`${url}#/gaps`); await p.getByText('you would have').first().waitFor()
+  },
+  async 'odd photos: tall, wide, tiny, see-through, no garment, finish later'() {
+    const { p, btn, go } = await open()
+    await btn('Skip setup').click(); await p.getByText('Try sample clothes').waitFor()
+    const make = (w, h, kind) => p.evaluate(async ([w, h, kind]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); if (kind !== 'clear') { g.fillStyle = '#cbb79a'; g.fillRect(0, 0, w, h) } if (kind !== 'blank') { g.fillStyle = '#7a1f3a'; g.fillRect(w * 0.25, h * 0.15, w * 0.5, h * 0.7) } return c.toDataURL(kind === 'clear' ? 'image/png' : 'image/jpeg').split(',')[1] }, [w, h, kind])
+    const shapes = [['tall', 300, 2400], ['wide', 2600, 320], ['tiny', 24, 24], ['clear', 500, 700, 'clear'], ['blank', 600, 800, 'blank'], ['huge', 4000, 3000]]
+    await go('add'); await p.getByTestId('files').setInputFiles(await Promise.all(shapes.map(async ([n, w, h, k]) => ({ name: `${n}.${k === 'clear' ? 'png' : 'jpg'}`, mimeType: k === 'clear' ? 'image/png' : 'image/jpeg', buffer: Buffer.from(await make(w, h, k), 'base64') }))))
+    await btn('Add 6 pieces').waitFor({ timeout: 40000 }); await p.screenshot({ path: '.shots/odd-list.png' }); await btn('Add 6 pieces').click()
+    await p.locator('main li a img').nth(5).waitFor(); await p.waitForTimeout(400); await p.screenshot({ path: '.shots/odd-wall.png' })
+    const items = await p.evaluate(async () => { const r = indexedDB.open('almi'); await new Promise((ok) => { r.onsuccess = ok }); const q = r.result.transaction('items').objectStore('items').getAll(); await new Promise((ok) => { q.onsuccess = ok }); return q.result.map((i) => [i.whole, i.unsorted]) })
+    assert.equal(items.length, 6); assert.ok(items.some(([w]) => w === false)); assert.ok(items.some(([w]) => w === true), 'a photo with no garment stays whole'); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await go('today'); await p.getByText('No outfit for this yet').waitFor()
+    await go('wardrobe'); await p.locator('main li a').first().click(); await p.getByRole('button', { name: 'Choose type' }).click(); await p.getByRole('dialog').getByRole('button', { name: 'Dress', exact: true }).click(); await btn('Save changes').click(); await p.getByRole('heading', { name: 'Wardrobe', exact: true }).waitFor()
+    await go('today'); await btn('Wear this').waitFor(); await p.waitForTimeout(600); await p.screenshot({ path: '.shots/odd-today.png' })
   },
   async 'scale: 300 items scroll smoothly'() {
     const { c, p, btn, go } = await open({ sample: true })
-    await p.evaluate(async () => { const r = indexedDB.open('almi'); await new Promise((ok) => { r.onsuccess = ok }); const tx = r.result.transaction('items', 'readwrite'), s = tx.objectStore('items'), q = s.getAll(); q.onsuccess = () => { for (let n = 0; n < 279; n++) s.put({ ...q.result[n % 21], id: `x${n}`, name: `Piece ${n}`, createdAt: n }) }; await new Promise((ok) => { tx.oncomplete = ok }) })
+    await p.evaluate(async () => { const r = indexedDB.open('almi'); await new Promise((ok) => { r.onsuccess = ok }); const tx = r.result.transaction('items', 'readwrite'), s = tx.objectStore('items'), q = s.getAll(); q.onsuccess = () => { for (let n = 0; n < 287; n++) s.put({ ...q.result[n % 13], id: `x${n}`, name: `Piece ${n}`, createdAt: n }) }; await new Promise((ok) => { tx.oncomplete = ok }) })
     await p.reload(); await btn('Wear this').waitFor()
     const cdp = await c.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
     await go('wardrobe'); await p.locator('main li a').nth(299).waitFor({ state: 'attached' })

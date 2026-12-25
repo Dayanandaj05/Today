@@ -2,17 +2,17 @@ import type { GarmentType, Level, Slot } from '../engine/types'
 
 /** Clothing categories people can switch on or off. None of them mentions gender. */
 export const GROUPS = [
-  { id: 'everyday', label: 'Everyday tops and bottoms', shapes: ['tee', 'trousers'] },
-  { id: 'tailored', label: 'Shirts and tailoring', shapes: ['shirt', 'blazer'] },
-  { id: 'dresses', label: 'Dresses, skirts and jumpsuits', shapes: ['dress', 'skirt'] },
-  { id: 'kurta', label: 'Kurtas, salwar and veshti', shapes: ['kurta', 'veshti'] },
-  { id: 'saree', label: 'Sarees and lehengas', shapes: ['saree', 'lehenga'] },
-  { id: 'modest', label: 'Modest wear', shapes: ['abaya', 'hijab'] },
-  { id: 'active', label: 'Sport and active', shapes: ['tank', 'leggings'] },
-  { id: 'layers', label: 'Jackets and knitwear', shapes: ['jacket', 'sweater'] },
-  { id: 'shoes', label: 'Shoes and sandals', shapes: ['sneaker', 'sandal'] },
-  { id: 'heels', label: 'Heels', shapes: ['heel'] },
-  { id: 'accessories', label: 'Accessories', shapes: ['bag', 'watch'] },
+  { id: 'everyday', label: 'Everyday tops and bottoms' },
+  { id: 'tailored', label: 'Shirts and tailoring' },
+  { id: 'dresses', label: 'Dresses, skirts and jumpsuits' },
+  { id: 'kurta', label: 'Kurtas, salwar and veshti' },
+  { id: 'saree', label: 'Sarees and lehengas' },
+  { id: 'modest', label: 'Modest wear' },
+  { id: 'active', label: 'Sport and active' },
+  { id: 'layers', label: 'Jackets and knitwear' },
+  { id: 'shoes', label: 'Shoes and sandals' },
+  { id: 'heels', label: 'Heels' },
+  { id: 'accessories', label: 'Accessories' },
 ] as const
 
 type Row = [id: string, label: string, group: string, slot: Slot, shape: string, formality: number, warmth: Level, price: number, extra?: Partial<GarmentType>]
@@ -128,3 +128,26 @@ export const WARMTH_LABELS = ['Light', 'Medium', 'Warm', 'Very warm']
 
 /** Fixed, rough conversion used only to pre-fill editable price guesses. */
 export const CURRENCIES: Record<string, number> = { USD: 1, EUR: 0.9, GBP: 0.8, INR: 45, AED: 3.7, AUD: 1.5, CAD: 1.4, SGD: 1.3, LKR: 170, PKR: 140, BDT: 60, NGN: 700, KES: 75, ZAR: 11, BRL: 4, MXN: 13, JPY: 120, PHP: 35, IDR: 8000, MYR: 3 }
+
+/** Shorter names for tiles, where the full one would not fit. */
+const SHORT: Record<string, string> = { chinos: 'Trousers', shirt: 'Shirt', 'short-shirt': 'Shirt', 'dress-trousers': 'Trousers', 'wide-trousers': 'Trousers', 'long-tee': 'Top', kurta: 'Kurta', 'short-kurta': 'Kurta', 'nehru-vest': 'Waistcoat', veshti: 'Veshti', lungi: 'Lungi', 'saree-blouse': 'Blouse', 'long-saree-blouse': 'Blouse', lehenga: 'Lehenga', jilbab: 'Dress', 'maxi-dress': 'Dress', polo: 'Polo', jacket: 'Jacket', 'formal-shoes': 'Shoes', juttis: 'Juttis', turban: 'Turban', cap: 'Cap', bag: 'Bag', 'long-skirt': 'Skirt', skirt: 'Skirt', 'mini-skirt': 'Skirt' }
+export const shortLabel = (t: { id: string; label: string }) => SHORT[t.id] ?? t.label
+
+/** What the day is for. Each points at a dress code, whose rules can be edited. */
+export const OCCASIONS = [
+  { id: 'everyday', label: 'Everyday', code: 'casual' }, { id: 'office', label: 'Office', code: 'business-casual' }, { id: 'campus', label: 'Campus', code: 'campus' }, { id: 'dinner', label: 'Dinner out', code: 'smart-casual' },
+  { id: 'festive', label: 'Wedding or festive', code: 'festive' }, { id: 'interview', label: 'Interview', code: 'interview' }, { id: 'meeting', label: 'Big meeting', code: 'business-formal' }, { id: 'gym', label: 'Gym', code: 'gym' }, { id: 'travel', label: 'Travel', code: 'travel' }, { id: 'uniform', label: 'Uniform', code: 'uniform' },
+] as const
+
+/** Colour filters. Each gathers the everyday colour names that people would look for together. */
+export const FAMILIES: { id: string; label: string; hex: string; names: string[] }[] = [
+  { id: 'white', label: 'White and cream', hex: '#EAE5D9', names: ['White', 'Off-white', 'Cream'] }, { id: 'beige', label: 'Beige and tan', hex: '#CDB48C', names: ['Beige', 'Tan'] },
+  { id: 'yellow', label: 'Yellow and gold', hex: '#D9A441', names: ['Mustard', 'Yellow', 'Pale yellow', 'Gold'] }, { id: 'orange', label: 'Orange and rust', hex: '#A84A32', names: ['Rust', 'Orange', 'Peach', 'Coral'] },
+  { id: 'red', label: 'Red and maroon', hex: '#8C2430', names: ['Red', 'Maroon'] }, { id: 'pink', label: 'Pink', hex: '#D98CA3', names: ['Pink', 'Hot pink', 'Dusty rose'] },
+  { id: 'purple', label: 'Purple', hex: '#6B3A94', names: ['Lavender', 'Purple', 'Plum'] }, { id: 'green', label: 'Green', hex: '#5C6B3A', names: ['Olive', 'Lime', 'Green', 'Dark green', 'Sage', 'Mint'] },
+  { id: 'teal', label: 'Teal', hex: '#17757A', names: ['Teal', 'Turquoise'] }, { id: 'blue', label: 'Blue', hex: '#2A4A93', names: ['Sky blue', 'Blue', 'Royal blue', 'Denim blue'] }, { id: 'navy', label: 'Navy', hex: '#243B55', names: ['Navy'] },
+  { id: 'grey', label: 'Grey', hex: '#7D8083', names: ['Grey', 'Light grey', 'Charcoal'] }, { id: 'black', label: 'Black', hex: '#1C1C1C', names: ['Black'] }, { id: 'brown', label: 'Brown', hex: '#4C2D28', names: ['Brown', 'Dark brown'] },
+]
+
+/** Plural headings for the wardrobe's tabs. */
+export const TAB_LABELS: Record<Slot, string> = { top: 'Tops', bottom: 'Bottoms', onepiece: 'One-piece', drape: 'Drapes', blouse: 'Blouses', layer: 'Layers', footwear: 'Shoes', headwear: 'Headwear', scarf: 'Scarves', belt: 'Belts', neckwear: 'Ties', bag: 'Bags', jewellery: 'Jewellery' }

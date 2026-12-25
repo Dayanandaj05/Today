@@ -1,6 +1,6 @@
 import { COUNT_THRESHOLD, PAIR_RULES, REST_DAYS, SCAN_WEIGHT, WEIGHTS, type Selector } from '../data/rules'
 import { PATTERNS, STRUCTURES, TYPES } from '../data/taxonomy'
-import { chroma, distance, harmony, hue, isDenim, isNeutral, main, matchWada, toLab, type Swatch } from './colour'
+import { chroma, colourName, comboFor, distance, harmony, hue, isDenim, isNeutral, main, matchWada, toLab, type Swatch } from './colour'
 import type { DressCode, Feedback, GarmentType, Item, Msg, Outfit, Preferences, Relaxed, Scan, Scores, Slot, Weather } from './types'
 
 export type TypeMap = Map<string, GarmentType>
@@ -84,8 +84,10 @@ function hash(s: string, seed: number) {
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296
 }
 
+const swatchesOf = (items: Item[], types: TypeMap): Swatch[] => items.map((i) => ({ hex: main(i), itemId: i.id, free: isNeutral(main(i)) || isDenim(i, typeOf(i, types).tags) }))
+const seen = (items: Item[], types: TypeMap) => items.filter((i) => !['bag', 'belt', 'jewellery'].includes(typeOf(i, types).slot))
 export function colourScore(items: Item[], types: TypeMap) {
-  const swatches: Swatch[] = items.map((i) => ({ hex: main(i), itemId: i.id, free: isNeutral(main(i)) || isDenim(i, typeOf(i, types).tags) }))
+  const swatches = swatchesOf(items, types)
   const pairs: number[] = []
   for (let i = 0; i < swatches.length; i++)
     for (let j = i + 1; j < swatches.length; j++) {
@@ -173,7 +175,7 @@ function scanNudge(mains: Item[], scan?: Scan) {
 }
 
 export function scoreOutfit(items: Item[], mains: Item[], ctx: Context, learn = learned(ctx.feedback, ctx.now ?? Date.now())) {
-  const visible = items.filter((i) => !['bag', 'belt', 'jewellery'].includes(typeOf(i, ctx.types).slot))
+  const visible = seen(items, ctx.types)
   const c = colourScore(visible, ctx.types)
   const scores: Scores = {
     colour: c.score,
@@ -293,7 +295,7 @@ function complete(mains: Item[], slots: Slot[], bySlot: Map<Slot, Item[]>, relax
   if (code.requires.some((s) => s !== 'footwear' && !items[s])) notes.push({ text: 'This dress code usually asks for more than you own so far.' })
   const s = scoreOutfit(now(), mains, ctx, learn)
   const missing = code.requires.filter((r) => !items[r]).length
-  return { id: outfitKey(now()), items, notes, relaxed: actuallyRelaxed(now(), relaxed, ctx), ...s, score: clamp(s.score - missing * 0.05), reason: explain(mains, items, s, ctx) }
+  return { id: outfitKey(now()), items, notes, relaxed: actuallyRelaxed(now(), relaxed, ctx), ...s, wada: comboFor(swatchesOf(seen(now(), types), types)), score: clamp(s.score - missing * 0.05), reason: explain(mains, items, s, ctx) }
 }
 
 /** Only mention rules this particular outfit really bends. */
@@ -308,25 +310,22 @@ function actuallyRelaxed(items: Item[], relaxed: Relaxed[], ctx: Context): Relax
   return relaxed.filter((r) => free.some(bends[r]))
 }
 
+/** One or two plain sentences about colour. Parameters starting with C or c are colour names, translated when shown. */
 function explain(mains: Item[], items: Partial<Record<Slot, Item>>, s: { scores: Scores; wada?: Outfit['wada'] }, ctx: Context): Msg {
-  const by = new Map(Object.values(items).map((i) => [i.id, i]))
-  const [a, b] = mains
-  const matched = s.wada?.colours.map((c) => c.itemId && by.get(c.itemId)).filter((i): i is Item => !!i) ?? []
-  const second = b ?? items.layer ?? items.footwear
-  if (s.wada && matched.filter((i) => !isNeutral(main(i))).length >= 2) {
-    const vivid = matched.filter((i) => !isNeutral(main(i)))
-    vivid.sort((x, y) => Number(mains.includes(y)) - Number(mains.includes(x)))
-    return { text: '{a} and {b} share a colour combination from Sanzo Wada’s book.', params: { a: vivid[0]!.name, b: vivid[1]!.name } }
-  }
-  if (!second) return { text: '{a} is a full outfit on its own and suits {code}.', params: { a: a!.name, code: ctx.code.label } }
-  const p = { a: a!.name, b: second.name }
-  const na = isNeutral(main(a!)) || isDenim(a!, typeOf(a!, ctx.types).tags), nb = isNeutral(main(second)) || isDenim(second, typeOf(second, ctx.types).tags)
+  const by = new Map(Object.values(items).map((i) => [i.id, i])), name = (i: Item) => colourName(main(i))
+  const [a, b] = mains, second = b ?? items.layer ?? items.footwear
+  const vivid = (s.wada?.colours.map((c) => c.itemId && by.get(c.itemId)).filter((i): i is Item => !!i) ?? []).filter((i) => !isNeutral(main(i))).sort((x, y) => Number(mains.includes(y)) - Number(mains.includes(x)))
+  if (vivid.length >= 2 && name(vivid[0]!) !== name(vivid[1]!)) return { text: '{Ca} and {cb} belong to the same colour combination.', params: { Ca: name(vivid[0]!), cb: name(vivid[1]!) } }
+  if (!second) return { text: 'One piece does all the work here, so nothing has to match.' }
+  const quiet = (i: Item) => isNeutral(main(i)) || isDenim(i, typeOf(i, ctx.types).tags), na = quiet(a!), nb = quiet(second)
+  const p = { Ca: name(a!), cb: name(second) }
+  if (p.Ca === p.cb) return { text: 'Two shades of {ca} look calm together.', params: { ca: p.Ca } }
   if (na && nb) return Math.abs(toLab(main(a!)).L - toLab(main(second)).L) > 0.3
-    ? { text: '{a} and {b} are both quiet colours, and the light and dark contrast keeps them crisp.', params: p }
-    : { text: '{a} and {b} are close in tone, which looks calm and put together.', params: p }
-  if (na !== nb) return { text: '{b} stays quiet, so {a} can be the colour you notice.', params: na ? { a: p.b, b: p.a } : p }
-  if (s.scores.colour > 0.6) return { text: '{a} and {b} sit near each other in colour, so they blend easily.', params: p }
-  return { text: '{a} and {b} suit {code}, and the colours make a bolder contrast.', params: { ...p, code: ctx.code.label } }
+    ? { text: '{Ca} and {cb} are both quiet. Light against dark keeps it crisp.', params: p }
+    : { text: '{Ca} and {cb} are close in tone, so it looks calm.', params: p }
+  if (na !== nb) return { text: '{Ca} is the only loud colour. The {cb} lets it lead.', params: na ? { Ca: p.cb, cb: p.Ca } : p }
+  if (s.scores.colour > 0.6) return { text: '{Ca} and {cb} are near each other in colour, so they blend easily.', params: p }
+  return { text: '{Ca} and {cb} make a bold contrast.', params: p }
 }
 
 /** Best first, but avoid showing the same trousers five times in a row. */
@@ -387,5 +386,25 @@ export function outfitFrom(ids: string[], all: Item[], ctx: Context): Outfit | n
   for (const i of found) { const s = typeOf(i, ctx.types).slot; items[drape && s === 'top' ? 'blouse' : s] = i }
   const main = STRUCTURES.map((st) => st.main).find((m) => m.every((s) => items[s])) ?? (Object.keys(items) as Slot[]).slice(0, 1), mains = main.map((s) => items[s]!)
   const s = scoreOutfit(Object.values(items), mains, ctx)
-  return { id: outfitKey(Object.values(items)), items, notes: [], relaxed: [], ...s, reason: explain(mains, items, s, ctx) }
+  return { id: outfitKey(Object.values(items)), items, notes: [], relaxed: [], ...s, wada: comboFor(swatchesOf(seen(Object.values(items), ctx.types), ctx.types)), reason: explain(mains, items, s, ctx) }
 }
+
+/** Everything that could take one slot while the rest stays, best first, including what is there now. */
+export function swapOptions(outfit: Pick<Outfit, 'items'>, slot: Slot, all: Item[], ctx: Context): Outfit[] {
+  const { types, code, prefs } = ctx, current = outfit.items[slot], rest = (Object.entries(outfit.items) as [Slot, Item][]).filter(([s]) => s !== slot)
+  const mainSlotsAll = new Set(STRUCTURES.flatMap((s) => s.main)), arms = Math.max(prefs.minArms, code.minArms), legs = Math.max(prefs.minLegs, code.minLegs)
+  const suits = (i: Item, slack: number) => i.status === 'owned' && i.laundry === 'clean' && mainSlots(i, types).includes(slot) && !rest.some(([, r]) => r.id === i.id) && allowed(i, prefs) && fitsCode(i, code, types, slack) && itemWeatherOk(i, ctx.weather, types)
+  const works = (i: Item) => {
+    const mains = [...(mainSlotsAll.has(slot) ? [i] : []), ...rest.filter(([s]) => mainSlotsAll.has(s)).map(([, r]) => r)], now = [i, ...rest.map(([, r]) => r)]
+    if (slot === 'headwear' && prefs.coverHead && !typeOf(i, types).head) return false
+    if (mains.some((m) => m !== i && !canPair(m, i, types))) return false
+    return Math.max(...now.map((x) => armsOf(x, types))) >= arms && Math.max(...mains.map((x) => legsOf(x, types))) >= legs
+  }
+  let pool = all.filter((i) => suits(i, 0) && works(i))
+  if (!pool.some((i) => i.id !== current?.id)) pool = all.filter((i) => suits(i, 1) && works(i))
+  if (current && !pool.some((i) => i.id === current.id)) pool = [current, ...pool]
+  return pool.map((i) => { const o = outfitFrom([...rest.map(([, r]) => r.id), i.id], all, ctx)!; return o }).filter(Boolean).sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1))
+}
+
+/** Dress codes that every piece of an outfit fits. */
+export const codesMet = (items: Item[], codes: DressCode[], types: TypeMap) => codes.filter((c) => !c.onlyTags.includes('uniform') && items.every((i) => fitsCode(i, c, types)) && c.requires.every((s) => items.some((i) => typeOf(i, types).slot === s)))

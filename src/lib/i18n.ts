@@ -33,7 +33,9 @@ export function tn(one: string, other: string, n: number, p?: Params): string {
   if (hit && typeof hit === 'object') return fill(hit[new Intl.PluralRules(locale).select(n)] ?? hit.other ?? other, params)
   return fill(n === 1 ? one : other, params)
 }
-export const tm = (m: Msg) => (m.one && typeof m.params?.n === 'number' ? tn(m.one, m.text, m.params.n, m.params) : t(m.text, m.params))
+/** Ca, Cb are colour names to translate; ca, cb are the same in lower case, for the middle of a sentence. */
+const colours = (p?: Params) => p && Object.fromEntries(Object.entries(p).map(([k, v]) => [k, /^[Cc][ab]$/.test(k) ? (k[0] === 'c' ? t(String(v)).toLocaleLowerCase(locale) : t(String(v))) : v]))
+export const tm = (m: Msg) => (m.one && typeof m.params?.n === 'number' ? tn(m.one, m.text, m.params.n, m.params) : t(m.text, colours(m.params)))
 export const num = (n: number, digits = 0) => new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(n)
 export const money = (n: number, currency: string) => new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: n < 20 && n % 1 ? 2 : 0 }).format(n)
 export const list = (items: string[]) => new Intl.ListFormat(locale, { type: 'conjunction' }).format(items)

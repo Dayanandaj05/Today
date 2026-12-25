@@ -44,7 +44,7 @@ describe('backup', () => {
     ['missing tables', new Blob([zipSync({ 'data.json': strToU8(JSON.stringify({ format: 'almi-backup', version: 1, images: [], tables: {} })) }) as BlobPart])],
   ])('refuses %s and changes nothing', async (_, file) => {
     await expect(importBackup(file, db)).rejects.toThrow()
-    expect(await db.items.count()).toBe(21)
+    expect(await db.items.count()).toBe(sampleWardrobe().length)
   })
 })
 

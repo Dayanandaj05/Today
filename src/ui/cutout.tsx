@@ -1,4 +1,4 @@
-import { Brush, Eraser, MousePointerClick, Undo2 } from 'lucide-react'
+import { Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { ctx2d } from '../lib/images'
 import { t } from '../lib/i18n'
@@ -8,7 +8,7 @@ import { Busy, Button, Choice, Note, Sheet, Slider } from './kit'
 
 /** Tap to select, then keep or remove more by tapping or brushing. Arrow keys and Enter do the same from a keyboard. */
 export function CutOutEditor({ open, photo, mask: start, onClose, onDone }: { open: boolean; photo: HTMLCanvasElement; mask?: Uint8Array; onClose: () => void; onDone: (mask: Uint8Array) => void }) {
-  const [tool, setTool] = useState<'tap' | 'brush'>('tap'), [keep, setKeep] = useState<'keep' | 'remove'>('keep'), [size, setSize] = useState(6)
+  const [tool, setTool] = useState<'tap' | 'brush'>(start ? 'brush' : 'tap'), [keep, setKeep] = useState<'keep' | 'remove'>(start ? 'remove' : 'keep'), [size, setSize] = useState(6)
   const [history, setHistory] = useState<Uint8Array[]>(() => [start ?? new Uint8Array(photo.width * photo.height).fill(255)])
   const [busy, setBusy] = useState(false), [failed, setFailed] = useState(false), [cursor, setCursor] = useState<{ x: number; y: number } | null>(null), [node, setNode] = useState<HTMLCanvasElement | null>(null)
   const stroke = useRef<{ mask: Uint8Array; x: number; y: number } | null>(null), untouched = useRef(!start)
@@ -16,13 +16,13 @@ export function CutOutEditor({ open, photo, mask: start, onClose, onDone }: { op
 
   const paint = (m: Uint8Array) => {
     if (!node) return
-    const g = ctx2d(node), base = ctx2d(photo, true).getImageData(0, 0, w, h), px = base.data, dark = document.documentElement.dataset.theme === 'dark', wall = dark ? [23, 28, 34] : [230, 233, 235]
+    const g = ctx2d(node), base = ctx2d(photo, true).getImageData(0, 0, w, h), px = base.data, dark = document.documentElement.dataset.theme === 'dark', wall = dark ? [26, 21, 17] : [246, 242, 235]
     for (let i = 0; i < m.length; i++) {
       const k = 0.16 + 0.84 * (m[i]! / 255), o = i * 4
       for (let c = 0; c < 3; c++) px[o + c] = px[o + c]! * k + wall[c]! * (1 - k)
     }
     g.putImageData(base, 0, 0)
-    if (cursor) { g.lineWidth = Math.max(2, w / 200); for (const [colour, r] of [['#fff', 0.022], ['#18222d', 0.028]] as const) { g.strokeStyle = colour; g.beginPath(); g.arc(cursor.x * w, cursor.y * h, w * r, 0, 7); g.stroke() } }
+    if (cursor) { g.lineWidth = Math.max(2, w / 200); for (const [colour, r] of [['#fff', 0.022], ['#241E18', 0.028]] as const) { g.strokeStyle = colour; g.beginPath(); g.arc(cursor.x * w, cursor.y * h, w * r, 0, 7); g.stroke() } }
   }
   useEffect(() => { paint(mask) })
 
@@ -73,15 +73,15 @@ export function CutOutEditor({ open, photo, mask: start, onClose, onDone }: { op
   }
   const empty = !mask.some((v) => v > 128)
   return (
-    <Sheet keepOpen open={open} onClose={onClose} title={t('Cut out the garment')} hint={tool === 'tap' ? t('Tap the garment to select it. Tap other parts to keep or remove them.') : t('Paint over the photo to keep or remove an area.')}>
+    <Sheet keepOpen open={open} onClose={onClose} title={t('Cut out the garment')} hint={tool === 'tap' ? t('Tap the garment to select it. Tap other parts to restore or erase them.') : t('Paint over the photo to restore or erase an area.')}>
       <canvas ref={setNode} width={w} height={h} tabIndex={0} role="application" aria-label={t('Photo. Move the marker with the arrow keys and press Enter to apply the tool.')}
         onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) setCursor((c) => c ?? { x: 0.5, y: 0.5 }) }} onBlur={() => setCursor(null)}
-        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key} className="mx-auto max-h-[36dvh] max-w-full touch-none rounded-plate" />
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key} className="mx-auto max-h-[36dvh] max-w-full touch-none" />
       <div className="min-h-12">{busy ? <Busy label={t('Finding the edges')} /> : failed ? <Note tone="error">{t('Tap to select is not available right now. Use the brush, or keep the whole photo.')}</Note> : null}</div>
       <div className="space-y-4">
-        <div className="flex flex-wrap gap-x-6 gap-y-3">
-          <Choice hideLabel label={t('Tool')} value={tool} onChange={setTool} options={[{ id: 'tap', label: t('Tap'), icon: <MousePointerClick size={18} /> }, { id: 'brush', label: t('Brush'), icon: <Brush size={18} /> }]} />
-          <Choice hideLabel label={t('Effect')} value={keep} onChange={setKeep} options={[{ id: 'keep', label: t('Keep') }, { id: 'remove', label: t('Remove'), icon: <Eraser size={18} /> }]} />
+        <div className="flex flex-wrap gap-x-4 gap-y-3">
+          <Choice hideLabel label={t('Tool')} value={tool} onChange={setTool} options={[{ id: 'tap', label: t('Tap') }, { id: 'brush', label: t('Brush') }]} />
+          <Choice hideLabel label={t('Effect')} value={keep} onChange={setKeep} options={[{ id: 'keep', label: t('Restore') }, { id: 'remove', label: t('Erase') }]} />
         </div>
         {tool === 'brush' && <Slider label={t('Brush size')} value={size} min={2} max={16} onChange={setSize} text={String(size)} />}
         <div className="flex flex-wrap gap-2">

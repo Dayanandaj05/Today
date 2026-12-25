@@ -21,6 +21,14 @@ export async function loadPhoto(file: Blob, max = MAX_SIDE): Promise<HTMLCanvasE
   return c
 }
 
+/** A picture that already has a see-through background needs no cutting. Returns its own outline, or nothing. */
+export function ownOutline(c: HTMLCanvasElement): Uint8Array | undefined {
+  const px = ctx2d(c, true).getImageData(0, 0, c.width, c.height).data, mask = new Uint8Array(c.width * c.height)
+  let clear = 0
+  for (let i = 0; i < mask.length; i++) { mask[i] = px[i * 4 + 3]!; if (mask[i]! < 40) clear++ }
+  return clear > mask.length * 0.03 && clear < mask.length * 0.99 ? mask : undefined
+}
+
 /** Mask is one byte per pixel at photo size. Returns the garment alone, cropped to its edges. */
 export function applyMask(photo: HTMLCanvasElement, mask: Uint8Array): HTMLCanvasElement {
   const { width: w, height: h } = photo, data = ctx2d(photo, true).getImageData(0, 0, w, h), px = data.data
