@@ -70,10 +70,10 @@ export function Today({ withItem }: { withItem?: string }) {
   )
   if (!owned.length && !app.shelf.length) return <NoClothes title={t('Today')} />
   const header = (
-    <header className="flex items-center gap-2 px-5 pb-2.5 pt-3 md:px-0">
-      <div className="min-w-0 flex-1">
+    <header className="flex flex-wrap items-center gap-x-2 px-5 pb-2.5 pt-3 md:px-0">
+      <div className="min-w-0 flex-[1_1_9rem]">
         <h1 className="title"><button type="button" onClick={() => setSheet(true)} className="-my-2 flex min-h-12 max-w-full items-center gap-2 py-2 text-start"><span className="min-w-0">{occasion}</span><ChevronDown size={20} strokeWidth={1.7} aria-hidden className="shrink-0" /><span className="sr-only">{t('Change occasion and weather')}</span></button></h1>
-        <p className="small truncate text-muted">{under}</p>
+        <p className="small line-clamp-2 text-muted">{under}</p>
       </div>
       {outfit && <div className="-me-3 flex shrink-0 items-center">
         <IconButton label={t('Previous outfit')} disabled={shown.length < 2} onClick={() => move(-1)} className="!w-12"><ChevronLeft size={20} strokeWidth={1.7} className="rtl:-scale-x-100" /></IconButton>

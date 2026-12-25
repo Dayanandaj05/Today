@@ -3,10 +3,10 @@
 // so everything outside this origin is refused here, before the library loads.
 const realFetch = self.fetch.bind(self)
 const local = (u: string) => { const x = new URL(u, self.location.href); return x.origin === self.location.origin || x.protocol === 'blob:' || x.protocol === 'data:' }
-self.fetch = (input, init) => (local(input instanceof Request ? input.url : String(input)) ? realFetch(input, init) : Promise.reject(new TypeError('Blocked: Almi makes no outside requests')))
+self.fetch = (input, init) => (local(input instanceof Request ? input.url : String(input)) ? realFetch(input, init) : Promise.reject(new TypeError('Blocked: Tana makes no outside requests')))
 const open = XMLHttpRequest.prototype.open
 XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, method: string, url: string | URL, ...rest: unknown[]) {
-  if (!local(String(url))) throw new TypeError('Blocked: Almi makes no outside requests')
+  if (!local(String(url))) throw new TypeError('Blocked: Tana makes no outside requests')
   return (open as (...a: unknown[]) => void).call(this, method, url, ...rest)
 } as typeof open
 

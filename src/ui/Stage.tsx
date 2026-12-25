@@ -60,5 +60,5 @@ export function Stage({ outfit, dir = 1, group, className, onSwipe, onTap, tapLa
 
 /** The matched colours and their number. Says so when only part of the outfit is in the combination. */
 export const Combo = ({ wada, className }: { wada?: WadaMatch; className?: string }) => wada ? (
-  <span className={cx('flex items-center gap-2.5', className)}><span aria-hidden className="flex h-4 w-[5.5rem] shrink-0">{wada.colours.map((c) => <i key={c.name} className="flex-1" style={{ background: c.hex }} />)}</span><span className="small text-muted">{wada.partial ? t('Closest to colour combination {n}', { n: wada.id }) : t('Colour combination {n}', { n: wada.id })}</span></span>
+  <span className={cx('flex flex-wrap items-center gap-x-2.5 gap-y-1', className)}><span aria-hidden className="flex h-4 w-[88px] shrink-0">{wada.colours.map((c) => <i key={c.name} className="flex-1" style={{ background: c.hex }} />)}</span><span className="small min-w-0 text-muted">{wada.partial ? t('Closest to colour combination {n}', { n: wada.id }) : t('Colour combination {n}', { n: wada.id })}</span></span>
 ) : <span className={cx('small text-muted', className)}>{t('No combination in the book is close to these colours')}</span>

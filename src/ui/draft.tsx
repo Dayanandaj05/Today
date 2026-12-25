@@ -72,7 +72,7 @@ export function PhotoButtons({ onFiles, multiple }: { onFiles: (f: File[]) => vo
   return (
     <div className="flex flex-wrap gap-2">
       <Button kind="primary" className="flex-1 !px-3" onClick={() => cam.current?.click()}><Camera size={20} />{t('Take a photo')}</Button>
-      <Button className="flex-1 !px-3" onClick={() => pick.current?.click()}><Images size={20} />{multiple ? t('Choose photos') : t('Choose a photo')}</Button>
+      <Button className="flex-1 !gap-1.5 !px-2" onClick={() => pick.current?.click()}><Images size={20} />{multiple ? t('Choose photos') : t('Choose a photo')}</Button>
       <input ref={cam} hidden type="file" accept="image/*" capture="environment" onChange={take} data-testid="camera" />
       <input ref={pick} hidden type="file" accept="image/*" multiple={multiple} onChange={take} data-testid="files" />
     </div>

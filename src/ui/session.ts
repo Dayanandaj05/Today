@@ -17,6 +17,7 @@ export function carry(from: string[], to: string[]) {
 export const hide = (ids: string[], on: boolean) => {
   if (!session) return
   const a = keyOf(ids), base = [...session.swaps].find(([, x]) => keyOf(x) === a)?.[0] ?? a, hidden = new Set(session.hidden)
-  if (on) hidden.add(base); else hidden.delete(base)
+  // Both names: the one it started from, and itself, in case the same outfit is also further down the list.
+  for (const x of [base, a]) if (on) hidden.add(x); else hidden.delete(x)
   session = { ...session, hidden }
 }
